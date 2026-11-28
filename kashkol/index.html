@@ -4785,6 +4785,7 @@ async function boot(){
     if(user.email&&mem.email!==user.email)up.email=user.email;
     var un0=lsGet("hb_user");if(un0&&mem.username!==un0)up.username=un0;
     memRef.update(up).catch(function(){});
+    var ap={},AK="apps.kashkol.";ap[AK+"lastSeen"]=Date.now();ap[AK+"opens"]=firebase.firestore.FieldValue.increment(1);ap[AK+"device"]=devName();ap[AK+"standalone"]=isStandalone();memRef.update(ap).catch(function(){});
     memRef.onSnapshot(function(d){
       if(!d.exists)return;var x=d.data();if(x.active===false)return location.reload();
       S.mem=x;if(subExpired()!==S.expired)return location.reload();
