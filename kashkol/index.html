@@ -5167,7 +5167,7 @@ function kcRender(){
   var L=all.filter(function(c){return S.kcf==="all"||(S.kcf==="sold"?+c.sell>0:!(+c.sell>0))});
   var head='<div class="brand"><button class="btn sec small" data-k="kcback" style="flex:none">› الكشكول</button><div style="flex:1"><h1>🚗 تقفيل سيارات</h1><div class="sub">'+esc(brandName())+'</div></div></div>';
   if(DEMO)head='<div class="banner" style="margin-bottom:10px">👀 دي نسخة تجريبية: مفيش حاجة هتتحفظ. <button class="btn small" data-k="demoexit">خروج من التجربة</button></div>'+head;
-  var bar='<div class="kbar"><div><div class="l">في المعرض</div><div class="v num">'+fmt(stock)+'</div></div><div><div class="l">اتباعت</div><div class="v num">'+fmt(sold)+'</div></div><div><div class="l">ربحي من المتباع</div><div class="v num">'+kcMoney(myP)+'</div></div></div>';
+  var bar='<div class="kbar" style="grid-template-columns:1fr 1fr"><div><div class="l">في المعرض</div><div class="v num">'+fmt(stock)+'</div></div><div><div class="l">اتباعت</div><div class="v num">'+fmt(sold)+'</div></div></div>';
   var chips='<div class="chips">'+[["all","الكل"],["stock","في المعرض"],["sold","اتباعت"]].map(function(f){return '<button class="chip'+(S.kcf===f[0]?" on":"")+'" data-k="kcf" data-f="'+f[0]+'">'+f[1]+'</button>'}).join("")+'</div>';
   var list=L.length?L.map(function(c){var x=kcCalc(c);
     var names=(c.parts||[]).map(function(p){return esc(p.n||"شريك")+" "+kcPh(p.p)}).join("، ");
@@ -5176,7 +5176,7 @@ function kcRender(){
       (names?'<div class="ln">🤝 '+names+'</div>':'')+
       (x.sold?'<div class="row" style="margin-top:6px"><span class="sub">'+(x.profit<0?"الخسارة":"الربح")+' · نصيبي '+kcMoney(x.me.share)+'</span><b class="num '+(x.profit<0?"bad":"good")+'" style="font-size:18px">'+kcMoney(x.profit)+'</b></div>':'<div class="ln">التكلفة لحد دلوقتي <b class="num">'+fmt(x.cost)+'</b></div>')+
       '</div>'}).join(""):'<div class="empty">'+(all.length?"مفيش عربيات هنا":"لسه مفيش عربيات · دوس «عربية جديدة» تحت وسجّل أول عربية")+'</div>';
-  var tot=sold?'<div class="sub" style="text-align:center;margin:4px 0 8px">إجمالي ربح العربيات المتباعة (بالشركاء): <b class="num">'+kcMoney(totP)+'</b></div>':'';
+  var tot='';/* إجمالي الأرباح اتشال من فوق (كل العملاء) */
   if(all.length)head+='<button class="kcbtn" data-k="kcprice"><span class="ic">🏷️</span><span><b>تسعير</b><span class="sub">دوّر على عربية باسمها · دخلت بكام وخرجت بكام</span></span><span class="go">‹</span></button>';
   app.innerHTML=head+bar+tot+chips+list+'<div style="height:90px"></div><div class="kcfab"><button data-k="kcnew">＋ عربية جديدة</button></div>';
 }
