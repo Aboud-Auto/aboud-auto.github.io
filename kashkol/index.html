@@ -5177,7 +5177,6 @@ function kcRender(){
       (x.sold?'<div class="row" style="margin-top:6px"><span class="sub">'+(x.profit<0?"الخسارة":"الربح")+' · نصيبي '+kcMoney(x.me.share)+'</span><b class="num '+(x.profit<0?"bad":"good")+'" style="font-size:18px">'+kcMoney(x.profit)+'</b></div>':'<div class="ln">التكلفة لحد دلوقتي <b class="num">'+fmt(x.cost)+'</b></div>')+
       '</div>'}).join(""):'<div class="empty">'+(all.length?"مفيش عربيات هنا":"لسه مفيش عربيات · دوس «عربية جديدة» تحت وسجّل أول عربية")+'</div>';
   var tot=sold?'<div class="sub" style="text-align:center;margin:4px 0 8px">إجمالي ربح العربيات المتباعة (بالشركاء): <b class="num">'+kcMoney(totP)+'</b></div>':'';
-  if(kcPasteOn())head+='<button class="kcbtn" data-k="kcpaste"><span class="ic">📋</span><span><b>لصق تقفيل</b><span class="sub">الصق الكود اللي Claude طلّعه من صورة الورقة، والخانات تتملي لوحدها</span></span><span class="go">‹</span></button>';
   app.innerHTML=head+bar+tot+chips+list+'<div style="height:90px"></div><div class="kcfab"><button data-k="kcnew">＋ عربية جديدة</button></div>';
 }
 
@@ -5185,7 +5184,7 @@ function kcExpRow(e){e=e||{};return '<div class="kcx"><input class="kced" autoco
 function kcPartRow(p){p=p||{};return '<div class="kcq"><input class="kcpn" autocomplete="off" placeholder="اسم الشريك" value="'+esc(p.n||"")+'"><input class="kcpp" inputmode="decimal" autocomplete="off" placeholder="%" value="'+(p.p?esc(p.p):"")+'"><input class="kcpm" data-money="1" inputmode="numeric" autocomplete="off" placeholder="دفع كام (اختياري)" value="'+(p.paid?esc(fmtIn(p.paid)):"")+'"><button type="button" class="del" data-k="kcrm" aria-label="مسح">✕</button></div>'}
 function kcForm(c){
   modal={type:"kcar",id:c?c.id:null};
-  openSheet(sheetHead(c&&c.id?"✏️ "+esc(c.name||"عربية"):c&&c.fromPaste?"📋 راجع التقفيلة واحفظ"+(c.qn>1?" ("+fmt(c.qi)+" من "+fmt(c.qn)+")":""):"🚗 عربية جديدة")+
+  openSheet(sheetHead(c?"✏️ "+esc(c.name||"عربية"):"🚗 عربية جديدة")+
     fld("اسم العربية",'<input name="kcname" autocomplete="off" placeholder="مثال: كيا سيراتو 2020 أبيض" value="'+esc(c?c.name||"":"")+'">')+
     '<div class="two">'+fld("اشترينا بكام",minp("kcbuy",c?c.buy:""))+fld("تاريخ الشراء",kcDIn("kcbd",c?c.buyDate:todayStr()))+'</div>'+
     '<div class="two">'+fld("بعنا بكام",minp("kcsell",c&&+c.sell>0?c.sell:"","سيبه فاضي لو لسه"))+fld("تاريخ البيع",kcDIn("kcsd",c&&+c.sell>0?c.sellDate:""))+'</div>'+
@@ -5239,7 +5238,7 @@ async function kcSave(){
   var id=modal&&modal.id,old=id?S.kc.find(function(q){return q.id===id}):null;
   c.at=old?(old.at||Date.now()):Date.now();c.upd=Date.now();
   kcSave.busy=true;var ok=await kPut("kcars",id||kRid(),c);kcSave.busy=false;
-  if(ok){closeSheet();toast(old?"اتعدّلت ✔":"اتسجّلت ✔");if(!old&&S.kcf==="sold"&&!c.sell)S.kcf="all";render();if(!old&&kcPQ.length)setTimeout(kcPNext,350)}
+  if(ok){closeSheet();toast(old?"اتعدّلت ✔":"اتسجّلت ✔");if(!old&&S.kcf==="sold"&&!c.sell)S.kcf="all";render()}
 }
 function kcView(id){
   var c=S.kc.find(function(q){return q.id===id});if(!c){closeSheet();return}
@@ -5279,63 +5278,6 @@ document.addEventListener("click",function(ev){
   else if(k==="kcsave")kcSave();
   else if(k==="kcwa"){var cw=S.kc.find(function(q){return q.id===t.dataset.id});if(cw)window.open("https://wa.me/?text="+encodeURIComponent(kcText(cw)),"_blank")}
   else if(k==="kcdel"){var id=t.dataset.id,cd=S.kc.find(function(q){return q.id===id});confirmBox("حذف <b>"+esc(cd?cd.name:"العربية")+"</b> وتقفيلتها؟ مش هينفع ترجع.",async function(){if(await kDel("kcars",id)){closeSheet();toast("اتحذفت");render()}})}
-});
-
-/* =====================================================================
-   📋 لصق تقفيل (مؤقت — AA-0001 بس): بيقرا كود نصي طالع من صورة ورقة التقفيل
-   ويملى فورم «عربية جديدة» للمراجعة قبل الحفظ (مفيش حفظ أوتوماتيك).
-   الصيغة (سطر لكل حاجة، وأكتر من عربية تتفصل بسطر ---):
-     اسم: كيا سيراتو 2020
-     شراء: 450,000        تاريخ الشراء: 3/7/2026
-     بيع: 520,000         تاريخ البيع: 20/8/2026
-     مصروف: سمكرة | 5,000
-     شريك: محمد | 50 | 200,000   (الاسم | النسبة% | دفع كام - اختياري)
-     ملاحظات: ...
-   عشان تشيله: فضّي KC_PASTE_SERIALS
-   ===================================================================== */
-var KC_PASTE_SERIALS=[1]; /* AA-0001 (2026-11-29) */
-function kcPasteOn(){return !DEMO&&!!(S.mem&&KC_PASTE_SERIALS.indexOf(+S.mem.serial)>=0)}
-var kcPQ=[],kcPN=0;
-function kcPNum(t){t=String(t||"").replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[۰-۹]/g,function(d){return "۰۱۲۳۴۵۶۷۸۹".indexOf(d)}).replace(/[٬,\s]/g,"").replace(/٫/g,".");var m=t.match(/-?\d+(\.\d+)?/);return m?+m[0]:0}
-function kcParse(txt){
-  var blocks=String(txt||"").replace(/\r/g,"").split(/\n\s*(?:-{3,}|={3,}|#\s*تقفيل)\s*\n|^\s*#\s*تقفيل\s*\n/),out=[];
-  blocks.forEach(function(b){
-    var c={name:"",buy:0,sell:0,buyDate:"",sellDate:"",exps:[],parts:[],note:""},any=false;
-    b.split("\n").forEach(function(line){
-      line=line.replace(/^[\s\-•*]+/,"").trim();if(!line)return;
-      var m=line.match(/^([^:：]+)[:：](.*)$/);if(!m)return;
-      var k=m[1].replace(/\s+/g," ").trim(),v=m[2].trim(),f=v.split(/\s*[|｜]\s*/);
-      if(/^(اسم|العربية|اسم العربية|السيارة)$/.test(k)){c.name=v;any=true}
-      else if(/^(تاريخ ال?شراء)$/.test(k)){var d1=kcDParse(v);if(d1)c.buyDate=d1}
-      else if(/^(تاريخ ال?بيع)$/.test(k)){var d2=kcDParse(v);if(d2)c.sellDate=d2}
-      else if(/^(شراء|الشراء|اشترينا|سعر الشراء)$/.test(k)){c.buy=kcPNum(v);any=true}
-      else if(/^(بيع|البيع|بعنا|سعر البيع)$/.test(k)){c.sell=kcPNum(v);any=true}
-      else if(/^(مصروف|مصاريف|مصروفات)$/.test(k)){var a=kcPNum(f[f.length-1]);if(a)c.exps.push({d:f.length>1?f.slice(0,-1).join(" "):"",a:a});any=true}
-      else if(/^(شريك|الشريك|شركاء)$/.test(k)){c.parts.push({n:f[0]||"",p:kcPNum(f[1]),paid:kcPNum(f[2])});any=true}
-      else if(/^(ملاحظات|ملاحظة)$/.test(k))c.note=v;
-    });
-    if(any)out.push(c);
-  });
-  return out;
-}
-function kcPasteForm(){
-  modal={type:"kcpaste"};
-  openSheet(sheetHead("📋 لصق تقفيل")+
-    '<div class="sub" style="margin-bottom:8px">صوّر ورقة التقفيل وابعتها لـ Claude، وهو هيديك كود. انسخه والصقه هنا ودوس «املى الخانات». هتراجع كل عربية قبل ما تتحفظ.</div>'+
-    '<textarea name="kcptxt" rows="10" dir="rtl" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);font-family:inherit;font-size:15px" placeholder="اسم: كيا سيراتو 2020&#10;شراء: 450,000&#10;مصروف: سمكرة | 5,000&#10;شريك: محمد | 50 | 200,000&#10;بيع: 520,000"></textarea>'+
-    '<div class="two" style="margin-top:10px"><button class="btn sec" data-k="kcpclip">📥 لصق من الحافظة</button><button class="btn" data-k="kcpgo">املى الخانات</button></div>');
-}
-function kcPNext(){var c=kcPQ.shift();if(!c)return;c.fromPaste=true;c.qn=kcPN;c.qi=kcPN-kcPQ.length;kcForm(c)}
-function kcPasteGo(){
-  var L=kcParse(val("kcptxt"));
-  if(!L.length)return toast("مش لاقي بيانات · اتأكد إن الكود متلزق كامل");
-  kcPQ=L;kcPN=L.length;closeSheet();setTimeout(kcPNext,250);
-}
-document.addEventListener("click",function(ev){
-  var t=ev.target.closest("[data-k]");if(!t)return;var k=t.dataset.k;
-  if(k==="kcpaste"){if(kcPasteOn())kcPasteForm()}
-  else if(k==="kcpgo")kcPasteGo();
-  else if(k==="kcpclip"){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(x){var el=$("#sheet [name='kcptxt']");if(el){el.value=x||"";if(x)kcPasteGo()}},function(){toast("الصق بإيدك: دوس جوه المربع ← لصق")});else toast("الصق بإيدك: دوس جوه المربع ← لصق")}
 });
 document.addEventListener("input",function(){if(modal&&modal.type==="kcar"){kcPv();kcDHint()}});
 document.addEventListener("click",async function(ev){
