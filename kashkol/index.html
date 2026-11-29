@@ -5177,6 +5177,7 @@ function kcRender(){
       (x.sold?'<div class="row" style="margin-top:6px"><span class="sub">'+(x.profit<0?"الخسارة":"الربح")+' · نصيبي '+kcMoney(x.me.share)+'</span><b class="num '+(x.profit<0?"bad":"good")+'" style="font-size:18px">'+kcMoney(x.profit)+'</b></div>':'<div class="ln">التكلفة لحد دلوقتي <b class="num">'+fmt(x.cost)+'</b></div>')+
       '</div>'}).join(""):'<div class="empty">'+(all.length?"مفيش عربيات هنا":"لسه مفيش عربيات · دوس «عربية جديدة» تحت وسجّل أول عربية")+'</div>';
   var tot=sold?'<div class="sub" style="text-align:center;margin:4px 0 8px">إجمالي ربح العربيات المتباعة (بالشركاء): <b class="num">'+kcMoney(totP)+'</b></div>':'';
+  if(all.length)head+='<button class="kcbtn" data-k="kcprice"><span class="ic">🏷️</span><span><b>تسعير</b><span class="sub">دوّر على عربية باسمها · دخلت بكام وخرجت بكام</span></span><span class="go">‹</span></button>';
   app.innerHTML=head+bar+tot+chips+list+'<div style="height:90px"></div><div class="kcfab"><button data-k="kcnew">＋ عربية جديدة</button></div>';
 }
 
@@ -5279,6 +5280,39 @@ document.addEventListener("click",function(ev){
   else if(k==="kcwa"){var cw=S.kc.find(function(q){return q.id===t.dataset.id});if(cw)window.open("https://wa.me/?text="+encodeURIComponent(kcText(cw)),"_blank")}
   else if(k==="kcdel"){var id=t.dataset.id,cd=S.kc.find(function(q){return q.id===id});confirmBox("حذف <b>"+esc(cd?cd.name:"العربية")+"</b> وتقفيلتها؟ مش هينفع ترجع.",async function(){if(await kDel("kcars",id)){closeSheet();toast("اتحذفت");render()}})}
 });
+
+/* =====================================================================
+   🏷️ تسعير (كل عملاء الكشكول): بحث بالاسم في «تقفيل سيارات» — دخلت بكام وخرجت بكام
+   ===================================================================== */
+function kcNorm(t){return String(t||"").toLowerCase().replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"").replace(/\s+/g," ").trim()}
+function kcPriceForm(){
+  modal={type:"kcprice"};
+  openSheet(sheetHead("🏷️ تسعير")+
+    '<input name="kcq" autocomplete="off" placeholder="اكتب اسم العربية (مثال: سيراتو 2020)" style="width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);font-size:16px">'+
+    '<div id="kcpr" style="margin-top:10px"></div>');
+  kcPriceRun();setTimeout(function(){var a=$("#sheet [name='kcq']");if(a)a.focus()},60);
+}
+function kcPriceRun(){
+  var el=$("#kcpr");if(!el)return;
+  var q=kcNorm(val("kcq")),W=q?q.split(" "):[];
+  if(!W.length){el.innerHTML='<div class="empty">اكتب اسم العربية أو جزء منه، وهيطلعلك كل مرة اشتريتها أو بعتها بكام.</div>';return}
+  var L=kcSorted().filter(function(c){var n=kcNorm(c.name+" "+(c.note||""));return W.every(function(w){return n.indexOf(w)>=0})});
+  if(!L.length){el.innerHTML='<div class="empty">مفيش عربية بالاسم ده في «تقفيل سيارات»</div>';return}
+  var B=L.map(function(c){return +c.buy||0}).filter(Boolean),S2=L.filter(function(c){return +c.sell>0}).map(function(c){return +c.sell});
+  function rng(a){if(!a.length)return "—";var mn=Math.min.apply(null,a),mx=Math.max.apply(null,a);return mn===mx?fmt(mn):fmt(mn)+" ← "+fmt(mx)}
+  function avg(a){return a.length?fmt(a.reduce(function(x,y){return x+y},0)/a.length):"—"}
+  var h='<div class="pcard"><div class="kv"><span>عدد المرات</span><b class="num">'+fmt(L.length)+'</b></div>'+
+    '<div class="kv"><span>دخلت بـ (من ← لـ)</span><b class="num">'+rng(B)+'</b></div><div class="kv"><span>متوسط الشراء</span><b class="num">'+avg(B)+'</b></div>'+
+    '<div class="kv"><span>خرجت بـ (من ← لـ)</span><b class="num">'+rng(S2)+'</b></div><div class="kv"><span>متوسط البيع</span><b class="num">'+avg(S2)+'</b></div></div>';
+  h+=L.map(function(c){var x=kcCalc(c);
+    return '<div class="card kccard" data-k="kcopen" data-id="'+esc(c.id)+'" style="cursor:pointer;margin-top:8px"><div class="row"><span class="nm">'+esc(c.name||"عربية")+'</span><span class="badge '+(x.sold?"b-paid":"b-stock")+'">'+(x.sold?"اتباعت":"في المعرض")+'</span></div>'+
+      '<div class="ln">📥 دخلت بـ <b class="num">'+fmt(x.buy)+'</b>'+(c.buyDate?' · '+fdate(c.buyDate):'')+'</div>'+
+      (x.sold?'<div class="ln">📤 خرجت بـ <b class="num">'+fmt(x.sell)+'</b>'+(c.sellDate?' · '+fdate(c.sellDate):'')+'</div>':'')+
+      '<div class="ln">مصاريف <b class="num">'+fmt(x.exp)+'</b>'+(x.sold?' · '+(x.profit<0?'خسارة':'ربح')+' <b class="num '+(x.profit<0?"bad":"good")+'">'+kcMoney(x.profit)+'</b>':'')+'</div></div>'}).join("");
+  el.innerHTML=h;
+}
+document.addEventListener("click",function(ev){var t=ev.target.closest("[data-k]");if(t&&t.dataset.k==="kcprice")kcPriceForm()});
+document.addEventListener("input",function(){if(modal&&modal.type==="kcprice")kcPriceRun()});
 document.addEventListener("input",function(){if(modal&&modal.type==="kcar"){kcPv();kcDHint()}});
 document.addEventListener("click",async function(ev){
   var t=ev.target.closest("[data-k]");if(!t)return;
