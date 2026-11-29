@@ -4225,5 +4225,17 @@ if("serviceWorker" in navigator){
   window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(function(){})});
 }
 </script>
+<script>
+/* 🤍 رسالة «صلّي على النبي» لأي حد يفتح البرنامج (كل العملاء) */
+(function(){try{
+  var st=document.createElement("style");st.textContent='#pbuh{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);transition:opacity .5s;direction:rtl}#pbuh .c{background:linear-gradient(135deg,#1b160a,#0a0804);border:1.5px solid #d4af37;color:#f3ecda;border-radius:22px;padding:26px 30px;text-align:center;font-family:Cairo,Tahoma,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6);max-width:85%;animation:pbin .45s ease}#pbuh .t{font-size:26px;font-weight:800;color:#e6c15a;line-height:1.6}#pbuh .s{font-size:14px;opacity:.75;margin-top:6px}@keyframes pbin{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}';
+  document.head.appendChild(st);
+  var d=document.createElement("div");d.id="pbuh";d.innerHTML='<div class="c"><div class="t">صلّي على النبي ﷺ</div><div class="s">اللهم صلِّ وسلم وبارك على سيدنا محمد</div></div>';
+  function close(){if(!d.parentNode)return;d.style.opacity="0";setTimeout(function(){d.remove()},500)}
+  d.addEventListener("click",close);
+  function show(){document.body.appendChild(d);setTimeout(close,3000)}
+  if(document.body)show();else document.addEventListener("DOMContentLoaded",show);
+}catch(e){}})();
+</script>
 </body>
 </html>
