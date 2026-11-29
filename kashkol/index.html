@@ -5188,7 +5188,9 @@ function kcForm(c){
   openSheet(sheetHead(c?"✏️ "+esc(c.name||"عربية"):"🚗 عربية جديدة")+
     fld("اسم العربية",'<input name="kcname" autocomplete="off" placeholder="مثال: كيا سيراتو 2020 أبيض" value="'+esc(c?c.name||"":"")+'">')+
     '<div class="two">'+fld("اشترينا بكام",minp("kcbuy",c?c.buy:""))+fld("تاريخ الشراء",kcDIn("kcbd",c?c.buyDate:todayStr()))+'</div>'+
+    ctFlds("seller","البايع",c)+
     '<div class="two">'+fld("بعنا بكام",minp("kcsell",c&&+c.sell>0?c.sell:"","سيبه فاضي لو لسه"))+fld("تاريخ البيع",kcDIn("kcsd",c&&+c.sell>0?c.sellDate:""))+'</div>'+
+    ctFlds("buyer","المشتري",c)+
     '<div class="kcsec"><span>🧾 المصاريف</span><button type="button" class="btn sec small" data-k="kcaddx">＋ مصروف</button></div>'+
     '<div id="kcxs">'+((c&&c.exps&&c.exps.length?c.exps:[{}]).map(kcExpRow).join(""))+'</div>'+
     '<div class="sub" style="margin:-2px 2px 6px">المصاريف عليّا وبتتخصم من الربح قبل ما يتقسم، وبترجعلي في التقفيلة.</div>'+
@@ -5207,7 +5209,7 @@ function kcRead(){
   document.querySelectorAll("#kcps .kcq").forEach(function(r){var n=r.querySelector(".kcpn").value.trim(),p=parseNum(r.querySelector(".kcpp").value),m=parseNum(r.querySelector(".kcpm").value);if(n||p||m)parts.push({n:n,p:p,paid:m})});
   var sell=parseNum(val("kcsell"));
   var bd=kcDParse(val("kcbd")),sd=kcDParse(val("kcsd"));
-  return {name:val("kcname").trim(),buy:parseNum(val("kcbuy")),sell:sell>0?sell:0,buyDate:bd||"",sellDate:sell>0?(sd||todayStr()):"",badB:bd===null,badS:sell>0&&sd===null,exps:exps,parts:parts,note:val("kcnote").trim()};
+  return {name:val("kcname").trim(),buy:parseNum(val("kcbuy")),sell:sell>0?sell:0,buyDate:bd||"",sellDate:sell>0?(sd||todayStr()):"",badB:bd===null,badS:sell>0&&sd===null,exps:exps,parts:parts,note:val("kcnote").trim(),sellerName:ctv("sellerName"),sellerPhone:ctv("sellerPhone"),buyerName:ctv("buyerName"),buyerPhone:ctv("buyerPhone")};
 }
 function kcResHtml(x){
   var h='<div class="kv"><span>اشترينا</span><b class="num">'+fmt(x.buy)+'</b></div><div class="kv"><span>المصاريف</span><b class="num">'+fmt(x.exp)+'</b></div><div class="kv"><span>التكلفة الكلية</span><b class="num">'+fmt(x.cost)+'</b></div>';
@@ -5247,6 +5249,7 @@ function kcView(id){
   var ex=(c.exps||[]).length?'<div class="sect">🧾 تفاصيل المصاريف</div><div class="pcard">'+c.exps.map(function(e){return '<div class="kv"><span>'+(esc(e.d)||"—")+'</span><b class="num">'+fmt(e.a)+'</b></div>'}).join("")+'</div>':'';
   openSheet(sheetHead("🚗 "+esc(c.name||"عربية"))+
     '<div class="sub" style="margin-bottom:6px">'+(c.buyDate?'اشتريناها '+fdate(c.buyDate):'')+(x.sold&&c.sellDate?' · اتباعت '+fdate(c.sellDate):'')+'</div>'+
+    ((c.sellerName||c.sellerPhone||c.buyerName||c.buyerPhone)?'<div class="pcard" style="margin-bottom:10px">'+ctKv("👤 البايع",c.sellerName,c.sellerPhone)+ctKv("👤 المشتري",c.buyerName,c.buyerPhone)+'</div>':'')+
     '<div class="pcard">'+kcResHtml(x)+'</div>'+ex+
     (c.note?'<div class="sub" style="margin-top:10px">📝 '+esc(c.note)+'</div>':'')+
     '<div class="two" style="margin-top:14px"><button class="btn" data-k="kcedit" data-id="'+esc(id)+'">'+(x.sold?"✏️ تعديل":"💰 بيع / تعديل")+'</button><button class="btn sec" data-k="kcwa" data-id="'+esc(id)+'">📤 واتساب</button></div>'+
@@ -5255,11 +5258,13 @@ function kcView(id){
 function kcText(c){
   var x=kcCalc(c),L=["🚗 تقفيل: "+(c.name||"عربية")];
   if(c.buyDate)L.push("تاريخ الشراء: "+c.buyDate.split("-").reverse().join("/"));
+  if(c.sellerName||c.sellerPhone)L.push("البايع: "+[c.sellerName,c.sellerPhone].filter(Boolean).join(" · "));
   L.push("اشترينا: "+fmt(x.buy));
   (c.exps||[]).forEach(function(e){L.push("  - "+(e.d||"مصروف")+": "+fmt(e.a))});
   L.push("المصاريف: "+fmt(x.exp),"التكلفة الكلية: "+fmt(x.cost));
   if(!x.sold){L.push("الحالة: لسه في المعرض");return L.join("\n")}
   if(c.sellDate)L.push("تاريخ البيع: "+c.sellDate.split("-").reverse().join("/"));
+  if(c.buyerName||c.buyerPhone)L.push("المشتري: "+[c.buyerName,c.buyerPhone].filter(Boolean).join(" · "));
   L.push("بعنا: "+fmt(x.sell),(x.profit<0?"الخسارة: ":"صافي الربح: ")+kcMoney(x.profit),"— التقفيلة —");
   L.push("أنا ("+kcP(x.me.p)+"): دفعت "+fmt(x.me.paid)+(x.me.exp?" + مصاريف "+fmt(x.me.exp):"")+" + "+(x.me.share<0?"خسارة ":"ربح ")+kcMoney(x.me.share)+" = "+kcMoney(x.me.due));
   x.rows.forEach(function(r){L.push(r.n+" ("+kcP(r.p)+"): "+(r.paid?"دفع "+fmt(r.paid)+" + ":"")+(r.share<0?"خسارة ":"ربح ")+kcMoney(r.share)+" = "+kcMoney(r.due))});
@@ -5296,7 +5301,7 @@ function kcPriceRun(){
   var el=$("#kcpr");if(!el)return;
   var q=kcNorm(val("kcq")),W=q?q.split(" "):[];
   if(!W.length){el.innerHTML='<div class="empty">اكتب اسم العربية أو جزء منه، وهيطلعلك كل مرة اشتريتها أو بعتها بكام.</div>';return}
-  var L=kcSorted().filter(function(c){var n=kcNorm(c.name+" "+(c.note||""));return W.every(function(w){return n.indexOf(w)>=0})});
+  var L=kcSorted().filter(function(c){var n=kcNorm(c.name+" "+(c.note||"")+" "+(c.sellerName||"")+" "+(c.buyerName||""));return W.every(function(w){return n.indexOf(w)>=0})});
   if(!L.length){el.innerHTML='<div class="empty">مفيش عربية بالاسم ده في «تقفيل سيارات»</div>';return}
   var B=L.map(function(c){return +c.buy||0}).filter(Boolean),S2=L.filter(function(c){return +c.sell>0}).map(function(c){return +c.sell});
   function rng(a){if(!a.length)return "—";var mn=Math.min.apply(null,a),mx=Math.max.apply(null,a);return mn===mx?fmt(mn):fmt(mn)+" ← "+fmt(mx)}
