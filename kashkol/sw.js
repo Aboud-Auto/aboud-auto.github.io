@@ -1,5 +1,5 @@
 // الكشكول (kashkol) — offline support for the app page only (not admin)
-var CACHE = "kashkol-v23";
+var CACHE = "kashkol-v24";
 var CORE = [
   "./",
   "./index.html",
