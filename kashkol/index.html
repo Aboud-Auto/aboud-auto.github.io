@@ -4925,7 +4925,16 @@ function kSetBook(b){S.kbook=b||"";S.kcur=null;lsSet("k_book",S.kbook||null);ren
 async function kSaveBooks(list){var p="ksettings/books";try{await db.doc(p).set(await toStore(p,{list:list,at:Date.now()}));S.kbooks=list;return true}catch(e){if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
 function kPagesSorted(book){var b=book===undefined?kBook():book;return S.kp.filter(function(p){return (p.book||"")===b}).sort(function(a,b){return (+a.no||0)-(+b.no||0)||(a.at||0)-(b.at||0)})}
 function kCurPage(){var P=kPagesSorted();if(!P.length)return null;var c=P.find(function(p){return p.id===S.kcur});return c||P[P.length-1]}
-function kEntries(pid){return S.ke.filter(function(e){return e.page===pid}).sort(function(a,b){return ((b.copied?1:0)-(a.copied?1:0))||(a.copied&&b.copied?(a.at||0)-(b.at||0):0)||(a.date||"").localeCompare(b.date||"")||(a.at||0)-(b.at||0)})}
+/* «إضافة سطر تحته»: البند الجديد بيتحفظ معاه after = البند اللي تحته، فبيتعرض بعده على طول
+   (الأحدث تحت البند مباشرة). البنود القديمة ترتيبها زي ما هو، ولو البند الأصلي اتمسح بيرجع لمكانه العادي */
+function kEntries(pid){var all=S.ke.filter(function(e){return e.page===pid}).sort(function(a,b){return ((b.copied?1:0)-(a.copied?1:0))||(a.copied&&b.copied?(a.at||0)-(b.at||0):0)||(a.date||"").localeCompare(b.date||"")||(a.at||0)-(b.at||0)});
+  if(!all.some(function(e){return e.after}))return all;
+  var ids={},kids={},out=[],seen={};all.forEach(function(e){ids[e.id]=1});
+  all.forEach(function(e){if(e.after&&ids[e.after]&&e.after!==e.id)(kids[e.after]=kids[e.after]||[]).push(e)});
+  Object.keys(kids).forEach(function(k){kids[k].sort(function(a,b){return (b.at||0)-(a.at||0)})});
+  function put(e){if(seen[e.id])return;seen[e.id]=1;out.push(e);(kids[e.id]||[]).forEach(put)}
+  all.forEach(function(e){if(!(e.after&&ids[e.after]&&e.after!==e.id))put(e)});
+  all.forEach(put);return out}
 /* بنود الصفحة زي ما بتتعرض: لو الصفحة copy = كل بنود الصفحة اللي قبلها (لايف، أي تعديل فيها بيبان هنا) وبعدها بنودها هي،
    لو carry = سطر بباقي الصفحة اللي قبلها وبعدها بنودها */
 function kPrev(pid){var pg=S.kp.find(function(p){return p.id===pid});if(!pg)return null;var P=kPagesSorted(pg.book||""),i=P.findIndex(function(p){return p.id===pid});return {pg:pg,prev:i>0?P[i-1]:null}}
@@ -4987,16 +4996,17 @@ function kRender(){
     (cur.locked?'':'<div class="kfab"><button class="in" data-k="add" data-side="d">＋ داخل</button><button class="out" data-k="add" data-side="c">－ خارج</button></div>');
 }
 
-function kForm(side,e){
-  var d=(e?e.side:side)==="d";
-  modal={type:"kform",id:e?e.id:null};
-  openSheet(sheetHead(e?"✏️ تعديل الحركة":(d?"＋ مدين (داخل)":"－ دائن (خارج)"))+
-    '<div class="seg" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" class="'+(d?"on":"")+'" data-k="side" data-side="d">مدين (داخل)</button><button type="button" class="'+(d?"":"on")+'" data-k="side" data-side="c">دائن (خارج)</button></div>'+
+function kForm(side,e,below){
+  var d=(e?e.side:below?below.side:side)==="d";
+  modal={type:"kform",id:e?e.id:null,after:below?below.id:null};
+  openSheet(sheetHead(e?"✏️ تعديل الحركة":below?"➕ سطر تحت «"+esc((below.desc||"").slice(0,30)||fmt(below.amount))+"»":(d?"＋ مدين (داخل)":"－ دائن (خارج)"))+
+    (below?'<div class="sub" style="margin-bottom:10px">هيتسجّل في عمود <b>'+(d?"الداخل":"الخارج")+'</b> تحت البند ده على طول</div>':'<div class="seg" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" class="'+(d?"on":"")+'" data-k="side" data-side="d">مدين (داخل)</button><button type="button" class="'+(d?"":"on")+'" data-k="side" data-side="c">دائن (خارج)</button></div>')+
     '<input type="hidden" name="kside" value="'+(d?"d":"c")+'">'+
     fld("المبلغ",minp("kamt",e?e.amount:""))+
     fld("البيان",'<input name="kdesc" autocomplete="off" placeholder="مثال: باقي حساب فلان، مصاريف ورق…" value="'+esc(e?e.desc||"":"")+'">')+
-    fld("التاريخ",dinp("kdate",e?e.date:todayStr()))+
+    fld("التاريخ",dinp("kdate",e?e.date:below&&below.date?below.date:todayStr()))+
     '<button class="btn" data-k="save">حفظ</button>'+
+    (e?'<button class="btn sec" style="margin-top:10px" data-k="kbelow" data-id="'+esc(e.id)+'">➕ إضافة سطر تحته</button>':'')+
     (e?'<button class="btn danger" style="margin-top:10px" data-k="del" data-id="'+esc(e.id)+'">🗑 حذف الحركة</button>':''));
   setTimeout(function(){var a=$("#sheet [name='kamt']");if(a&&!e)a.focus()},60);
 }
@@ -5007,7 +5017,7 @@ async function kSave(){
   var cur=kCurPage();if(!cur)return;
   var id=modal&&modal.id,old=id?S.ke.find(function(x){return x.id===id}):null;
   var tp=S.kp.find(function(x){return x.id===(old?old.page:cur.id)});if(tp&&tp.locked)return toast("الصفحة دي مقفولة 🔒");
-  var data={page:old?old.page:cur.id,side:side,amount:amt,desc:desc,date:date,at:old?(old.at||Date.now()):Date.now()};if(old&&old.copied)data.copied=1;
+  var data={page:old?old.page:cur.id,side:side,amount:amt,desc:desc,date:date,at:old?(old.at||Date.now()):Date.now()};if(old&&old.copied)data.copied=1;var aft=old?old.after:(modal&&modal.after);if(aft){var an=S.ke.find(function(x){return x.id===aft});if(an&&an.page===data.page)data.after=aft}
   kSave.busy=true;var ok=await kPut("kentries",id||kRid(),data);kSave.busy=false;
   if(ok){closeSheet();toast(old?"اتعدّلت ✔":"اتسجّلت ✔")}
 }
@@ -5336,6 +5346,7 @@ document.addEventListener("click",async function(ev){
   else if(k==="add"){if(cur&&cur.locked)return toast("الصفحة دي مقفولة 🔒");kForm(t.dataset.side)}
   else if(k==="edit"){var e=S.ke.find(function(x){return x.id===t.dataset.id});if(!e)return;var ep=S.kp.find(function(x){return x.id===e.page});
     if((ep&&ep.locked)||(cur&&cur.locked))return toast("الصفحة دي مقفولة 🔒 عدّل في آخر صفحة");kForm(e.side,e)}
+  else if(k==="kbelow"){var be=S.ke.find(function(x){return x.id===t.dataset.id});if(!be)return;var bp=S.kp.find(function(x){return x.id===be.page});if(bp&&bp.locked)return toast("الصفحة دي مقفولة 🔒");kForm(be.side,null,be)}
   else if(k==="side"){var h=$("#sheet [name='kside']");if(h)h.value=t.dataset.side;document.querySelectorAll("#sheet [data-k='side']").forEach(function(b){b.classList.toggle("on",b===t)})}
   else if(k==="save")kSave();
   else if(k==="carryinfo"){var pv=S.kp.find(function(x){return x.id===t.dataset.from});confirmBox("ده باقي <b>صفحة "+fmt(pv?pv.no:"")+"</b> مترحّل أوتوماتيك.<br><span class='sub'>عشان تغيّره عدّل البنود في الصفحة اللي قبلها، والرقم هنا هيتظبط لوحده. تروح لها؟</span>",function(){if(pv){S.kcur=pv.id;closeSheet();render();window.scrollTo(0,0)}})}
