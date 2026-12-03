@@ -1,5 +1,5 @@
 // برنامج التوكيلات — تشتغل من غير نت بآخر نسخة اتحمّلت
-var CACHE = "tawkil-v3";
+var CACHE = "tawkil-v4";
 var CORE = [
   "./",
   "./index.html",

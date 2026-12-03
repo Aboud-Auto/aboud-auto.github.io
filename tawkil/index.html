@@ -216,14 +216,21 @@ async function forgot(){
   catch(e){alert(/network|unavailable/.test(code(e))?"مفيش نت":"مقدرناش نبعت اللينك، اتأكد من الاسم")}
 }
 
+/* ---------- الاشتراك: برنامج التوكيلات ليه اشتراك لوحده (tmembers.plan / expiresAt)، ومن غير تاريخ = مفتوح ---------- */
+function tExp(){return !!(MEM&&MEM.expiresAt&&MEM.expiresAt<=Date.now())}
+function tOk(){return !!(MEM&&!MEM.none&&MEM.active&&!tExp())}
+function fd(ms){var d=new Date(ms);return d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()}
+var PCFG=null;
+setInterval(function(){if(MEM&&!MEM.none&&MEM.expiresAt){var ok=tOk();if(ok!==!!start.ok){start.ok=ok;if(ok&&!unsub)listen();if(!ok&&unsub){unsub();unsub=null;RECS=null}render()}}},60e3);
 /* ---------- بعد الدخول ---------- */
 function start(u){
   ME=u;
   FS.doc("tmembers/"+u.uid).onSnapshot(function(d){
     MEM=d.exists?d.data():{none:true};
     if(!MEM.none&&!start.seen){start.seen=1;FS.doc("tmembers/"+u.uid).update({lastSeen:Date.now(),opens:(MEM.opens||0)+1,device:devName(),standalone:isStandalone()}).catch(function(){})}
-    if(MEM.active&&!unsub)listen();
-    if(!MEM.active&&unsub){unsub();unsub=null;RECS=null}
+    start.ok=tOk();
+    if(tOk()&&!unsub)listen();
+    if(!tOk()&&unsub){unsub();unsub=null;RECS=null}
     render();
   },function(){MEM={none:true};render()});
   render();
@@ -253,8 +260,12 @@ function fltOk(r){return FLT==="all"||(FLT==="stock"&&!r.sellDate)||(FLT==="sold
 function render(){
   if(!ME)return renderLogin();
   if(!MEM){$("#app").innerHTML='<div class="empty">جاري التحميل…</div>';return}
-  if(MEM.none||!MEM.active){
-    $("#app").innerHTML='<div class="login"><div class="brand" style="justify-content:center;flex-direction:column;text-align:center"><img src="icon-192.png" alt=""><h1>برنامج التوكيلات</h1></div><div class="card" style="text-align:center">'+(MEM.none?"الحساب ده مش متفعّل لبرنامج التوكيلات.":"الحساب ده متوقف دلوقتي.")+'<br><span class="sub">كلّم صاحب البرنامج.</span></div><button class="btn sec" data-act="logout">تسجيل خروج</button></div>';
+  if(!tOk()){
+    var ex=!MEM.none&&MEM.active&&tExp(),tr=MEM.plan==="trial";
+    var msg=MEM.none?"الحساب ده مش متفعّل لبرنامج التوكيلات.":ex?'<b style="color:var(--bad)">⛔ '+(tr?"الشهر المجاني":"الاشتراك")+' في برنامج التوكيلات خلص يوم '+fd(MEM.expiresAt)+'</b><br><span class="sub">البرنامج مقفول لحد ما '+(tr?"تشترك":"تجدد")+'. كل التوكيلات محفوظة زي ما هي، وأول ما الاشتراك يتفعّل هيفتح لوحده.</span>':"الحساب ده متوقف دلوقتي.";
+    var wa="";if(PCFG&&PCFG.whatsapp){var t=(ex?(tr?"السلام عليكم، عايز أشترك في برنامج التوكيلات":"السلام عليكم، عايز أجدد اشتراك برنامج التوكيلات"):"السلام عليكم، حسابي في برنامج التوكيلات")+(MEM.username?" (اسم المستخدم: "+MEM.username+")":"");wa='<a class="btn" style="display:block;text-decoration:none;text-align:center;margin-bottom:10px" target="_blank" rel="noopener" href="https://wa.me/'+String(PCFG.whatsapp).replace(/\D/g,"")+'?text='+encodeURIComponent(t)+'">💬 كلّمنا على واتساب'+(PCFG.name?" ("+esc(PCFG.name)+")":"")+'</a>'}
+    else if(PCFG===null){PCFG={};FS.doc("config/public").get().then(function(d){PCFG=d.exists?d.data():{};render()}).catch(function(){})}
+    $("#app").innerHTML='<div class="login"><div class="brand" style="justify-content:center;flex-direction:column;text-align:center"><img src="icon-192.png" alt=""><h1>برنامج التوكيلات</h1></div><div class="card" style="text-align:center">'+msg+(ex?'':'<br><span class="sub">كلّم صاحب البرنامج.</span>')+'</div>'+wa+'<button class="btn sec" data-act="logout">تسجيل خروج</button></div>';
     return;
   }
   renderList();
@@ -272,7 +283,7 @@ function recCard(r){
     '<div class="tx"><div class="t">'+esc(carName(r))+'</div><div class="s">'+(l1||"&nbsp;")+'</div><div class="s">'+(l2||"&nbsp;")+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+ch.join("")+'</div></div></div>';
 }
 function renderList(){
-  if(!ME||!MEM||!MEM.active)return;
+  if(!ME||!tOk())return;
   var a=document.activeElement,qf=a&&a.id==="q",pos=qf?a.selectionStart:0;
   var shop=MEM.shop||"";
   var h='<div class="brand"><img src="icon-192.png" alt=""><div style="flex:1"><h1>دفتر العربيات والتوكيلات</h1><div class="sub">'+(shop?esc(shop)+" · ":"")+esc(MEM.username||"")+'</div></div><button class="x" data-act="menu" aria-label="الإعدادات">⚙️</button></div>';

@@ -1,5 +1,5 @@
 // صفحة المستثمر — تشتغل من غير نت بآخر نسخة اتحمّلت
-var CACHE = "mostathmer-v4";
+var CACHE = "mostathmer-v5";
 var CORE = [
   "./",
   "./index.html",

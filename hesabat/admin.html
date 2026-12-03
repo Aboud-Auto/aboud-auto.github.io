@@ -158,16 +158,25 @@ function rulesText(uid){return [
 "    function isAdmin() { return signedIn() && request.auth.uid == '"+uid+"'; }",
 "    function memberPath(uid) { return /databases/$(database)/documents/members/$(uid); }",
 "    function tmemberPath(uid) { return /databases/$(database)/documents/tmembers/$(uid); }",
+"    // التوكيلات: لازم الحساب متفعّل واشتراكه مخلصش (من غير تاريخ = مفتوح)",
 "    function isTawkil() {",
-"      return exists(tmemberPath(request.auth.uid)) && get(tmemberPath(request.auth.uid)).data.active == true;",
+"      return exists(tmemberPath(request.auth.uid)) && get(tmemberPath(request.auth.uid)).data.active == true",
+"        && live(get(tmemberPath(request.auth.uid)).data);",
+"    }",
+"    function live(x) {",
+"      return x.get('expiresAt', null) == null || x.expiresAt > request.time.toMillis();",
 "    }",
 "    function isActive() {",
 "      return exists(memberPath(request.auth.uid)) && get(memberPath(request.auth.uid)).data.active == true;",
 "    }",
 "    // الاشتراك: مدى الحياة أو من غير تاريخ = مفتوح، غير كده لازم التاريخ ميكونش عدّى",
+"    // كل برنامج (العهدة / الكشكول) ليه اشتراك لوحده في subs، وكل برنامج بيقفل نفسه لما اشتراكه يخلص",
 "    function notExpired() {",
 "      let m = get(memberPath(request.auth.uid)).data;",
-"      return m.get('expiresAt', null) == null || m.expiresAt > request.time.toMillis();",
+"      let s = m.get('subs', {});",
+"      return live(m)",
+"        || (s.get('ohda', null) != null && live(s.ohda))",
+"        || (s.get('kashkol', null) != null && live(s.kashkol));",
 "    }",
 "    // العميل الجديد بياخد السيريال والباقة من الدعوة بالظبط، ومايقدرش يطوّل المدة",
 "    function fromInvite(d, inv) {",
@@ -249,6 +258,11 @@ function rulesText(uid){return [
 "        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'opens', 'device', 'standalone', 'count']));",
 "      allow delete: if isAdmin();",
 "    }",
+"    // اشتراك صفحة المستثمر لكل معرض: الأدمن بس يكتبه، وصفحة المستثمر تقراه",
+"    match /msubs/{uid} {",
+"      allow get: if true;",
+"      allow write: if isAdmin();",
+"    }",
 "    match /config/{d} {",
 "      allow read: if true;",
 "      allow write: if isAdmin();",
@@ -324,11 +338,11 @@ function renderMembers(){
     var iv=im[m.id]||{},mail=m.email&&!/@hesabat\.app$/.test(m.email)?m.email:"مش مربوط بجيميل",st=subState(m),bd=STATE_BADGE[st];
     var tr=m.plan==="trial",remind=st==="soon"||st==="exp"?"أهلاً "+(iv.name||"")+" 👋\n"+(tr?"الشهر المجاني في برنامج حسابات المعرض ("+serialStr(m.serial)+") ":"اشتراكك في برنامج حسابات المعرض ("+serialStr(m.serial)+") ")+(st==="exp"?"خلص يوم "+fdate(m.expiresAt):"هيخلص يوم "+fdate(m.expiresAt))+".\n"+(tr?"لو البرنامج عجبك كلّمني عشان نفعّل الاشتراك، وكل بياناتك محفوظة زي ما هي.":"كلّمني عشان نجدده، وبياناتك كلها محفوظة."):"أهلاً "+(iv.name||"");
     h+='<div class="card"><div class="ch"><div><div class="nm">'+esc(memberName(m,im))+'</div><div class="code" style="font-size:14px;letter-spacing:1px">'+serialStr(m.serial)+'</div>'+(m.shop?'<div class="sub">🏪 '+esc(m.shop)+'</div>':'')+'</div><span class="badge '+bd[0]+'">'+bd[1]+'</span></div>'+
-      kv("الاشتراك",planName(m.plan))+kv("ينتهي",untilTxt(m))+
+      kv("الاشتراك (المعرض)",planName(m.plan))+kv("ينتهي",untilTxt(m))+kv("اشتراكات البرامج",'<span style="font-weight:600;font-size:13px">'+appSubsLine(m)+'</span>'+(appSubWarn(m)?' <span class="badge b-wait">⏳</span>':''))+
       kv("اسم المستخدم",esc(m.username||"—"))+kv("الجيميل",'<span dir="ltr">'+esc(mail)+'</span>')+(iv.phone?kv("التليفون",'<span dir="ltr">'+esc(iv.phone)+'</span>'):"")+
       kv("سجّل يوم",fdate(m.joinedAt))+kv("آخر مرة فتح (أي برنامج)",ago(m.lastSeen))+kv("البرامج",appsLine(m,im))+kv("فتح البرامج",(m.opens||0)+" مرة")+
       safetyKv(m)+kv("نزّله على الشاشة",m.standalone?"✔ أيوه":"لأ (بيفتحه من المتصفح)")+(m.device?kv("الجهاز",esc(m.device)):"")+kv("دخل بكود",m.invite==="admin"?"اتفعّل يدوي":'<span class="code" style="letter-spacing:1px">'+esc(m.invite||"—")+'</span>')+
-      '<div class="row"><button class="btn small" data-act="renew" data-id="'+m.id+'">🔄 تجديد / الاشتراك</button>'+(iv.phone?'<a class="btn small sec" target="_blank" rel="noopener" href="'+esc(waHref(iv.phone,remind))+'">💬 '+(st==="soon"||st==="exp"?(m.plan==="trial"?"فكّره يشترك":"فكّره يجدد"):"واتساب")+'</a>':'')+'</div>'+
+      '<div class="row"><button class="btn small" data-act="renew" data-id="'+m.id+'">🔄 اشتراك المعرض</button><button class="btn small sec" data-act="appSubs" data-id="'+m.id+'">🔑 اشتراكات البرامج</button>'+(iv.phone?'<a class="btn small sec" target="_blank" rel="noopener" href="'+esc(waHref(iv.phone,remind))+'">💬 '+(st==="soon"||st==="exp"?(m.plan==="trial"?"فكّره يشترك":"فكّره يجدد"):"واتساب")+'</a>':'')+'</div>'+
       '<div class="row" style="margin-top:8px">'+(m.active?'<button class="btn small danger" data-act="stop" data-id="'+m.id+'">⛔ إيقاف الحساب</button>':'<button class="btn small good" data-act="start" data-id="'+m.id+'">✔ تفعيل تاني</button>')+'</div></div>';
   });
   return h;
@@ -377,9 +391,10 @@ function renderTawkil(){
     '<button class="btn" data-act="newTw">➕ دعوة توكيلات جديدة</button>';
   if(S.tmemErr)h+='<div class="banner">مقدرناش نجيب الحسابات. ركّب القواعد الجديدة من «الإعدادات».</div>';
   if(!L.length)return h+'<div class="empty">لسه محدش سجّل في برنامج التوكيلات</div>';
-  return h+L.map(function(m){return '<div class="card"><div class="ch"><div><div class="nm">'+esc(m.shop||m.username||"—")+'</div><div class="sub">👤 '+esc(m.username||"")+'</div></div><span class="badge '+(m.active?"b-on":"b-off")+'">'+(m.active?"شغّال":"متوقف")+'</span></div>'+
+  return h+L.map(function(m){var st=tSubState(m),bd=STATE_BADGE[st];return '<div class="card"><div class="ch"><div><div class="nm">'+esc(m.shop||m.username||"—")+'</div><div class="sub">👤 '+esc(m.username||"")+'</div></div><span class="badge '+bd[0]+'">'+bd[1]+'</span></div>'+
+    kv("الاشتراك",m.plan?planName(m.plan):"مفتوح (لسه ماتحددش)")+kv("ينتهي",m.plan||m.expiresAt?untilTxt(m):"—")+
     kv("عدد التوكيلات",String(m.count||0))+kv("سجّل يوم",fdate(m.joinedAt))+kv("آخر فتح",ago(m.lastSeen))+
-    '<div class="row">'+(m.active?'<button class="btn small danger" data-act="tStop" data-id="'+m.id+'">⛔ إيقاف</button>':'<button class="btn small good" data-act="tStart" data-id="'+m.id+'">✔ تفعيل</button>')+'</div></div>'}).join("");
+    '<div class="row"><button class="btn small" data-act="asOpen" data-id="t|'+m.id+'|tawkil">🔄 الاشتراك</button>'+(m.active?'<button class="btn small danger" data-act="tStop" data-id="'+m.id+'">⛔ إيقاف</button>':'<button class="btn small good" data-act="tStart" data-id="'+m.id+'">✔ تفعيل</button>')+'</div></div>'}).join("");
 }
 function renderPending(){
   var h=brandHead("محتاجين تفعيل","حسابات اتعملت قبل نظام الدعوات، أو من غير كود")+rulesBanner();
@@ -486,6 +501,63 @@ async function approve(uid,on){
   }catch(e){toast("تعذر الحفظ")}
 }
 
+/* ---------- اشتراكات البرامج: كل برنامج لوحده ---------- */
+var SUBAPPS={ohda:["🧾","العهدة"],kashkol:["📒","الكشكول"],mostathmer:["💼","صفحة المستثمر"],tawkil:["📄","التوكيلات"]};
+function appSub(m,k){return m&&m.subs&&m.subs[k]||null}
+function subOne(x){if(!x)return "↩︎ مع اشتراك المعرض";if(!x.expiresAt)return x.plan==="lifetime"?"♾️ مدى الحياة":"مفتوح";
+  var l=daysLeft(x);return fdate(x.expiresAt)+(l<=0?' <span style="color:var(--bad)">(خلص)</span>':l<=7?' <span style="color:var(--warn)">(فاضل '+dayW(l)+')</span>':'')}
+function appSubsLine(m){return ["ohda","kashkol","mostathmer"].map(function(k){var x=appSub(m,k);return SUBAPPS[k][0]+" "+(x?(x.plan==="trial"&&x.expiresAt&&daysLeft(x)>0?"🎁 ":"")+subOne(x):"مع المعرض")}).join("<br>")}
+function appSubWarn(m){var w=0;["ohda","kashkol","mostathmer"].forEach(function(k){var x=appSub(m,k);if(x&&x.expiresAt&&daysLeft(x)<=7)w=1});return w}
+function tSubState(m){if(!m.active)return "off";if(!m.expiresAt)return "on";if(m.expiresAt<=Date.now())return "exp";return daysLeft(m)<=7?"soon":"on"}
+function openAppSubs(id){
+  var m=S.members.find(function(x){return x.id===id});if(!m)return;var im=invByUid();
+  var h=head("اشتراكات البرامج")+'<div class="sub" style="margin-bottom:10px">'+esc(memberName(m,im))+' · <span class="code" style="letter-spacing:1px">'+serialStr(m.serial)+'</span><br>كل برنامج ليه اشتراك لوحده. اللي لسه ماتحددلوش اشتراك بيمشي مع اشتراك حسابات المعرض ('+untilTxt(m)+'). ولما اشتراك أي برنامج يخلص، البرنامج ده بس اللي بيتقفل.</div>';
+  ["ohda","kashkol","mostathmer"].forEach(function(k){var x=appSub(m,k);
+    h+='<div class="card"><div class="ch"><div class="nm">'+SUBAPPS[k][0]+' '+SUBAPPS[k][1]+'</div>'+(x?'<span class="badge '+STATE_BADGE[subState({active:true,expiresAt:x.expiresAt})][0]+'">'+STATE_BADGE[subState({active:true,expiresAt:x.expiresAt})][1]+'</span>':'<span class="badge b-wait">مع المعرض</span>')+'</div>'+
+      (x?kv("الاشتراك",planName(x.plan))+kv("ينتهي",subOne(x)):kv("ينتهي",untilTxt(m)+' <span class="sub">(زي المعرض)</span>'))+
+      '<button class="btn small" style="margin-top:8px" data-act="asOpen" data-id="m|'+m.id+'|'+k+'">🔄 '+(x?"تجديد / تغيير":"حدّدله اشتراك لوحده")+'</button></div>'});
+  openSheet(h);
+}
+function asTarget(ref){var p=ref.split("|");return {t:p[0],id:p[1],k:p[2]}}
+function asCur(R){if(R.t==="t"){var tm=(S.tmem||[]).find(function(x){return x.id===R.id});return tm&&(tm.plan||tm.expiresAt)?{plan:tm.plan,expiresAt:tm.expiresAt||null}:null}
+  return appSub(S.members.find(function(x){return x.id===R.id}),R.k)}
+function asName(R){if(R.t==="t"){var tm=(S.tmem||[]).find(function(x){return x.id===R.id})||{};return tm.shop||tm.username||""}return memberName(S.members.find(function(x){return x.id===R.id})||{},invByUid())}
+function openAppSub(ref){
+  var R=asTarget(ref),x=asCur(R),base=Math.max(Date.now(),x&&x.expiresAt||0),dv=new Date(x&&x.expiresAt?x.expiresAt:addMonths(Date.now(),1));
+  var iso=dv.getFullYear()+"-"+String(dv.getMonth()+1).padStart(2,"0")+"-"+String(dv.getDate()).padStart(2,"0");
+  var hist=[];if(R.t==="t"){var tm=(S.tmem||[]).find(function(y){return y.id===R.id})||{};hist=tm.history||[]}else{var mm=S.members.find(function(y){return y.id===R.id})||{};hist=(mm.history||[]).filter(function(y){return y.app===R.k})}
+  hist=hist.slice().sort(function(a,b){return (b.at||0)-(a.at||0)});
+  S.asRef=ref;
+  var h=head(SUBAPPS[R.k][0]+" اشتراك "+SUBAPPS[R.k][1])+'<div class="card">'+kv("العميل",esc(asName(R)))+kv("الاشتراك دلوقتي",x?planName(x.plan):(R.t==="t"?"مفتوح (لسه ماتحددش)":"مع اشتراك المعرض"))+kv("ينتهي",x?subOne(x):"—")+'</div>'+
+    '<label class="fld"><span>ملاحظة (اختياري) — مثلاً: دفع 300 إنستاباي</span><input id="aNote" placeholder="اتكتب في سجل التجديدات"></label>'+
+    '<div class="sect">تجديد</div><div class="sub" style="margin-bottom:8px">بيتضاف على '+(x&&x.expiresAt&&x.expiresAt>Date.now()?"آخر يوم في اشتراكه ("+fdate(x.expiresAt)+")":"النهارده")+'.</div>'+
+    '<div class="row" style="margin-top:0"><button class="btn small" data-act="asDo" data-id="monthly">➕ شهر (لحد '+fdate(addMonths(base,1))+')</button><button class="btn small" data-act="asDo" data-id="yearly">➕ سنة (لحد '+fdate(addMonths(base,12))+')</button></div>'+
+    '<div class="row"><button class="btn small sec" data-act="asDo" data-id="trial">🎁 شهر مجاني من النهارده</button><button class="btn small sec" data-act="asDo" data-id="lifetime">♾️ مدى الحياة</button></div>'+
+    '<div class="sect">أو حدّد يوم الانتهاء بنفسك</div><div class="row" style="margin-top:0;align-items:center"><input type="date" id="aDate" value="'+iso+'" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);min-width:0"><button class="btn small sec" style="flex:none" data-act="asDo" data-id="date">حفظ اليوم</button></div>'+
+    (x?'<button class="btn sec" style="margin-top:12px" data-act="asDo" data-id="clear">'+(R.t==="t"?"🔓 يرجع مفتوح من غير اشتراك":"↩︎ يرجع يمشي مع اشتراك المعرض")+'</button>':'');
+  h+='<div class="sect">سجل التجديدات ('+hist.length+')</div>'+(hist.length?'<div class="card">'+hist.slice(0,20).map(function(y){return kv(fdate(y.at),esc(y.what||"")+(y.note?' — '+esc(y.note):''))}).join("")+'</div>':'<div class="empty" style="padding:12px">لسه مفيش تجديدات</div>');
+  openSheet(h);
+}
+async function doAppSub(kind,btn){
+  var R=asTarget(S.asRef||""),x=asCur(R),now=Date.now(),note=($("#aNote")&&$("#aNote").value.trim())||"",nx,what;
+  if(kind==="monthly"||kind==="yearly"){nx={plan:kind,expiresAt:addMonths(Math.max(now,x&&x.expiresAt||0),PLANS[kind].months)};what="تجديد "+PLANS[kind].name+" لحد "+fdate(nx.expiresAt)}
+  else if(kind==="trial"){nx={plan:"trial",expiresAt:addMonths(now,1)};what="شهر مجاني لحد "+fdate(nx.expiresAt)}
+  else if(kind==="lifetime"){if(!confirm("تخلي اشتراك "+SUBAPPS[R.k][1]+" مدى الحياة؟"))return;nx={plan:"lifetime",expiresAt:null};what="مدى الحياة"}
+  else if(kind==="clear"){if(!confirm(R.t==="t"?"يرجع مفتوح من غير اشتراك؟":"يرجع يمشي مع اشتراك المعرض؟"))return;nx=null;what=R.t==="t"?"رجع مفتوح":"رجع مع اشتراك المعرض"}
+  else{var v=$("#aDate").value;if(!v){toast("اختار اليوم");return}var d=v.split("-");nx={plan:x&&x.plan&&x.plan!=="lifetime"?x.plan:"monthly",expiresAt:new Date(+d[0],+d[1]-1,+d[2],23,59,59).getTime()};what="الانتهاء اتغيّر لـ "+fdate(nx.expiresAt)}
+  var FV=firebase.firestore.FieldValue,hi={at:now,what:SUBAPPS[R.k][1]+": "+what,note:note,app:R.k};
+  if(btn)btn.disabled=true;
+  try{
+    if(R.t==="t"){await FS.doc("tmembers/"+R.id).update({plan:nx?nx.plan:FV.delete(),expiresAt:nx?nx.expiresAt:FV.delete(),history:FV.arrayUnion(hi)})}
+    else{
+      var up={history:FV.arrayUnion(hi)};up["subs."+R.k]=nx||FV.delete();
+      if(R.k==="mostathmer"){if(nx)await FS.doc("msubs/"+R.id).set(nx);else await FS.doc("msubs/"+R.id).delete()}
+      await FS.doc("members/"+R.id).update(up);
+    }
+    closeSheet();toast("اتحفظ ✔ "+SUBAPPS[R.k][1]+": "+what);
+    if(R.t==="m")setTimeout(function(){openAppSubs(R.id)},300);
+  }catch(e){if(btn)btn.disabled=false;toast(/permission/.test(code(e))?"ركّب القواعد الجديدة من «الإعدادات» الأول":"تعذر الحفظ")}
+}
 /* ---------- renew ---------- */
 function openRenew(id){
   var m=S.members.find(function(x){return x.id===id});if(!m)return;
@@ -548,6 +620,9 @@ document.addEventListener("click",async function(e){
   else if(a==="flt"){S.f=id;render()}
   else if(a==="pickPlan"){S.newPlan=id;$("#nPlan").innerHTML=planPick(id)}
   else if(a==="renew")openRenew(id);
+  else if(a==="appSubs")openAppSubs(id);
+  else if(a==="asOpen")openAppSub(id);
+  else if(a==="asDo")doAppSub(id,t);
   else if(a==="rAdd")doRenew(id,t);
   else if(a==="rLife")doRenew("lifetime",t);
   else if(a==="rDate")doRenew("date",t);

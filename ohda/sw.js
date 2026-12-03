@@ -1,5 +1,5 @@
 // Customer app (hesabat) — offline support for the app page only (not admin)
-var CACHE = "ohda-r2v96";
+var CACHE = "ohda-r2v97";
 var CORE = [
   "./",
   "./index.html",

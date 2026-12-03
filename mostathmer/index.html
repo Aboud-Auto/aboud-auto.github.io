@@ -98,6 +98,11 @@ async function decrypt(k,s){var key=await crypto.subtle.importKey("raw",unb64(k)
   return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.subarray(0,12)},key,u.subarray(12))))}
 function fs(){if(!FS){var app=firebase.initializeApp(FB_CFG,"mostathmer");FS=app.firestore()}return FS}
 async function fetchDoc(id){var d=await fs().doc("invviews/"+id).get({source:"server"});return d.exists?d.data():null}
+/* اشتراك صفحة المستثمر: بيتحدد لكل معرض من صفحة الأدمن (msubs/{صاحب المعرض})، ومن غير تاريخ = مفتوح */
+async function subOf(o){if(!o)return {};try{var d=await fs().doc("msubs/"+o).get({source:"server"});return d.exists?d.data():{}}catch(e){return null}}
+function keepSub(x){if(x){ST.sub=x;lsSet(LS+"_sub",JSON.stringify(x))}}
+function curSub(){if(ST.sub)return ST.sub;try{return JSON.parse(lsGet(LS+"_sub")||"{}")||{}}catch(e){return {}}}
+function msExpired(){var x=curSub();return !!(x.expiresAt&&x.expiresAt<=Date.now())}
 function sess(){try{return JSON.parse(lsGet(LS)||"null")}catch(e){return null}}
 
 /* ---------- الدخول ---------- */
@@ -117,12 +122,13 @@ function renderLogin(msg){
       if(!d)throw {bad:1};
       var k=await deriveKey(p,d.s,d.it),snap;
       try{snap=await decrypt(k,d.e)}catch(x){throw {bad:1}}
+      keepSub(await subOf(d.o));
       lsSet(LS,JSON.stringify({u:u,id:id,k:k}));lsSet(LS+"_snap",JSON.stringify(snap));
       ST.snap=snap;ST.offline=false;render();
     }catch(x){er.textContent=x&&x.bad?"اسم الدخول أو الباسورد غلط":"مفيش نت، اتأكد من الاتصال وجرّب تاني";b.disabled=false;b.textContent="دخول"}
   };
 }
-function logout(){lsSet(LS);lsSet(LS+"_snap");ST.snap=null;renderLogin()}
+function logout(){lsSet(LS);lsSet(LS+"_snap");lsSet(LS+"_sub");ST.sub=null;ST.snap=null;renderLogin()}
 
 /* ---------- تحديث من السيرفر ---------- */
 async function reload(silent){
@@ -133,6 +139,7 @@ async function reload(silent){
     if(!d){logout();return renderLogin("الدخول ده اتوقف. كلّم صاحب المعرض.")}
     var snap;try{snap=await decrypt(s.k,d.e)}catch(x){logout();return renderLogin("الباسورد اتغيّر، ادخل بالباسورد الجديد")}
     ST.snap=snap;ST.offline=false;lsSet(LS+"_snap",JSON.stringify(snap));
+    keepSub(await subOf(d.o));
   }catch(e){ST.offline=true}
   ST.loading=false;render();
 }
@@ -153,6 +160,10 @@ function carCard(c){
 }
 function render(){
   var S=ST.snap;if(!S)return renderLogin();
+  if(msExpired()){
+    $("#app").innerHTML='<div class="login"><div class="brand" style="justify-content:center;flex-direction:column;text-align:center"><img src="'+esc(S.logo||"icon-192.png")+'" alt=""><h1>'+esc(S.shop||"المعرض")+'</h1></div><div class="card" style="text-align:center"><b style="color:var(--bad)">⛔ صفحة المستثمر متوقفة دلوقتي</b><br><span class="sub">كلّم صاحب المعرض. كل بياناتك محفوظة، وأول ما الصفحة تتفعّل هتفتح لوحدها.</span></div><button class="btn sec" id="rf2" style="margin-bottom:10px">🔄 تحديث</button><button class="btn sec" id="lo">تسجيل خروج</button></div>';
+    $("#lo").onclick=logout;$("#rf2").onclick=function(){reload()};return;
+  }
   var cars=S.cars||[],stock=cars.filter(function(c){return !c.sold}),sold=cars.filter(function(c){return c.sold});
   var at=S.at?new Date(S.at):null;
   var h='<div class="brand"><img src="'+esc(S.logo||"icon-192.png")+'" alt=""><div><h1>'+esc(S.shop||"المعرض")+'</h1><div class="sub">أهلًا '+esc(S.name)+(at?' · آخر تحديث '+at.toLocaleDateString("en-GB")+' '+at.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):'')+'</div></div></div>';

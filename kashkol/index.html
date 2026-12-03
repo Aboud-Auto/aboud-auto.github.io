@@ -1504,30 +1504,33 @@ async function claimInvite(code,username){
 }
 function inviteErr(iv){return !iv?"كود الدعوة غلط، اتأكد منه":iv.err?(/network|unavailable/.test(iv.err.code||"")?"مفيش نت، اتأكد من الاتصال":"مقدرناش نتأكد من الكود، جرّب تاني"):iv.used?"كود الدعوة ده اتستخدم قبل كده، اطلب كود جديد":iv.kind==="tawkil"?"الكود ده لبرنامج التوكيلات، افتحه من لينك التوكيلات":""}
 /* ---------- subscription ---------- */
+/* كل برنامج ليه اشتراك لوحده (members.subs.kashkol)، ولو لسه ماتحددش بيمشي على اشتراك الحساب الأساسي */
+var APP_KEY="kashkol",APP_NAME="الكشكول";
+function effSub(){var m=S.mem;if(!m)return null;var s=m.subs&&m.subs[APP_KEY];return s||m}
 var PLAN_NAMES={trial:"🎁 شهر مجاني",monthly:"شهري",yearly:"سنوي",lifetime:"مدى الحياة"};
-function isTrial(){return !!(S.mem&&S.mem.plan==="trial")}
+function isTrial(){var x=effSub();return !!(x&&x.plan==="trial")}
 function serialStr(n){return n?"AA-"+String(n).padStart(4,"0"):""}
 function fdateS(ms){var d=new Date(ms);return d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()}
 function dayW(n){n=Math.abs(n);return n===1?"يوم واحد":n===2?"يومين":n<=10?n+" أيام":n+" يوم"}
-function subLeft(){var x=S.mem&&S.mem.expiresAt;return x?Math.ceil((x-Date.now())/864e5):null}
-function subExpired(){var x=S.mem&&S.mem.expiresAt;return !DEMO&&!!x&&x<=Date.now()}
+function subLeft(){var x=effSub();x=x&&x.expiresAt;return x?Math.ceil((x-Date.now())/864e5):null}
+function subExpired(){var x=effSub();x=x&&x.expiresAt;return !DEMO&&!!x&&x<=Date.now()}
 function subWa(txt){var c=pubCfg.v,n=c&&String(c.whatsapp||"").replace(/\D/g,"");return n?'<a class="btn sec" style="display:block;text-decoration:none;text-align:center;margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/'+n+'?text='+encodeURIComponent(txt)+'">💬 '+(isTrial()?"كلّمنا نشترك":"كلّمنا نجدد")+(c.name?" ("+esc(c.name)+")":"")+'</a>':""}
-function subMsg(){var sr=serialStr(S.mem&&S.mem.serial),un=lsGet("hb_user")||"";return (isTrial()?"السلام عليكم، جرّبت الشهر المجاني وعايز أشترك في برنامج الحسابات":"السلام عليكم، عايز أجدد اشتراك برنامج الحسابات")+(sr?" (السيريال: "+sr+")":un?" (اسم المستخدم: "+un+")":"")}
+function subMsg(){var sr=serialStr(S.mem&&S.mem.serial),un=lsGet("hb_user")||"";return (isTrial()?"السلام عليكم، جرّبت الشهر المجاني وعايز أشترك في برنامج "+APP_NAME:"السلام عليكم، عايز أجدد اشتراك برنامج "+APP_NAME)+(sr?" (السيريال: "+sr+")":un?" (اسم المستخدم: "+un+")":"")}
 /* تنبيه في الرئيسية: لما الاشتراك يخلص، أو فاضل عليه 7 أيام أو أقل */
 function subCard(){
-  if(DEMO||!S.mem||!S.mem.expiresAt)return "";
+  var X=effSub();if(DEMO||!X||!X.expiresAt)return "";
   var l=subLeft();
   var tr=isTrial();
-  if(S.expired)return '<div class="card" style="border-color:var(--bad);background:var(--bad-bg)"><div class="sect" style="margin-top:0;color:var(--bad)">⛔ '+(tr?'الشهر المجاني خلص يوم ':'اشتراكك خلص يوم ')+fdateS(S.mem.expiresAt)+'</div><div class="sub">كل بياناتك محفوظة وتقدر تشوفها وتطلع تقاريرها، بس مش هتقدر تضيف أو تعدّل حاجة لحد ما '+(tr?'تشترك':'تجدد')+'. أول ما '+(tr?'الاشتراك يتفعّل':'يتجدد')+' البرنامج هيرجع لوحده.</div>'+subWa(subMsg())+'</div>';
-  if(l<=7)return '<div class="card" style="border-color:var(--warn);background:var(--warn-bg)"><div class="sect" style="margin-top:0;color:var(--warn)">⏳ '+(tr?'الشهر المجاني هيخلص ':'اشتراكك هيخلص ')+(l<=1?"بكرة":"خلال "+dayW(l))+' ('+fdateS(S.mem.expiresAt)+')</div><div class="sub">'+(tr?'لو البرنامج عجبك اشترك قبلها عشان الشغل مايقفش، وكل بياناتك هتفضل زي ما هي.':'جدده قبلها عشان الشغل مايقفش.')+'</div>'+subWa(subMsg())+'</div>';
-  if(tr)return '<div class="card" style="border-color:var(--primary)"><div class="sect" style="margin-top:0">🎁 انت في الشهر المجاني</div><div class="sub">فاضل '+dayW(l)+' (لحد '+fdateS(S.mem.expiresAt)+'). جرّب كل حاجة براحتك.</div></div>';
+  if(S.expired)return '<div class="card" style="border-color:var(--bad);background:var(--bad-bg)"><div class="sect" style="margin-top:0;color:var(--bad)">⛔ '+(tr?'الشهر المجاني خلص يوم ':'اشتراكك خلص يوم ')+fdateS(X.expiresAt)+'</div><div class="sub">كل بياناتك محفوظة وتقدر تشوفها وتطلع تقاريرها، بس مش هتقدر تضيف أو تعدّل حاجة لحد ما '+(tr?'تشترك':'تجدد')+'. أول ما '+(tr?'الاشتراك يتفعّل':'يتجدد')+' البرنامج هيرجع لوحده.</div>'+subWa(subMsg())+'</div>';
+  if(l<=7)return '<div class="card" style="border-color:var(--warn);background:var(--warn-bg)"><div class="sect" style="margin-top:0;color:var(--warn)">⏳ '+(tr?'الشهر المجاني هيخلص ':'اشتراكك هيخلص ')+(l<=1?"بكرة":"خلال "+dayW(l))+' ('+fdateS(X.expiresAt)+')</div><div class="sub">'+(tr?'لو البرنامج عجبك اشترك قبلها عشان الشغل مايقفش، وكل بياناتك هتفضل زي ما هي.':'جدده قبلها عشان الشغل مايقفش.')+'</div>'+subWa(subMsg())+'</div>';
+  if(tr)return '<div class="card" style="border-color:var(--primary)"><div class="sect" style="margin-top:0">🎁 انت في الشهر المجاني</div><div class="sub">فاضل '+dayW(l)+' (لحد '+fdateS(X.expiresAt)+'). جرّب كل حاجة براحتك.</div></div>';
   return "";
 }
 /* كارت الاشتراك في الإعدادات */
 function subInfo(){
   if(DEMO||!S.mem)return "";
-  var x=S.mem,l=subLeft(),st=!x.expiresAt?(x.plan==="lifetime"?"♾️ مدى الحياة":"مفتوح"):S.expired?'<span style="color:var(--bad)">خلص يوم '+fdateS(x.expiresAt)+'</span>':fdateS(x.expiresAt)+' <span style="color:'+(l<=7?"var(--warn)":"var(--muted)")+'">(فاضل '+dayW(l)+')</span>';
-  return '<div class="card"><div class="sect" style="margin-top:0">🔑 اشتراكك</div>'+(x.serial?'<div class="kv"><span>رقم السيريال</span><b dir="ltr" style="letter-spacing:1px">'+serialStr(x.serial)+'</b></div>':'')+
+  var x=effSub(),l=subLeft(),st=!x.expiresAt?(x.plan==="lifetime"?"♾️ مدى الحياة":"مفتوح"):S.expired?'<span style="color:var(--bad)">خلص يوم '+fdateS(x.expiresAt)+'</span>':fdateS(x.expiresAt)+' <span style="color:'+(l<=7?"var(--warn)":"var(--muted)")+'">(فاضل '+dayW(l)+')</span>';
+  return '<div class="card"><div class="sect" style="margin-top:0">🔑 اشتراكك</div>'+(S.mem.serial?'<div class="kv"><span>رقم السيريال</span><b dir="ltr" style="letter-spacing:1px">'+serialStr(S.mem.serial)+'</b></div>':'')+
     (x.plan?'<div class="kv"><span>نوع الاشتراك</span><b>'+(PLAN_NAMES[x.plan]||"")+'</b></div>':'')+'<div class="kv"><span>ينتهي</span><b>'+st+'</b></div>'+(x.expiresAt&&(S.expired||l<=30)?subWa(subMsg()):"")+'</div>';
 }
 /* لما الاشتراك يخلص: أي حفظ في بيانات العميل يتمنع من هنا كمان (القواعد بتمنعه أصلاً من السيرفر) */
@@ -1623,16 +1626,17 @@ function renderLogin(){
 }
 function renderGate(){
   var app=$("#app");$("#nav").innerHTML="";applyBrand();
-  var stopped=S.gate==="stopped",un=lsGet("hb_user")||"";
+  var stopped=S.gate==="stopped",exp=S.gate==="expired",un=lsGet("hb_user")||"";
   var h='<div class="login"><img src="'+esc(brandLogo())+'" alt=""><h2>'+esc(brandName())+'</h2>';
-  if(stopped)h+='<div class="card" style="text-align:right;margin-top:16px"><div class="sect" style="margin-top:0">⛔ الحساب ده متوقف</div><div class="sub">الحساب اتوقف من صاحب البرنامج. بياناتك محفوظة زي ما هي، وأول ما يتفعّل تاني هتلاقيها كلها.</div></div>';
+  if(exp){var X=effSub()||{};h+='<div class="card" style="text-align:right;margin-top:16px;border-color:var(--bad)"><div class="sect" style="margin-top:0;color:var(--bad)">⛔ '+(isTrial()?'الشهر المجاني':'الاشتراك')+' في برنامج '+esc(APP_NAME)+' خلص'+(X.expiresAt?' يوم '+fdateS(X.expiresAt):'')+'</div><div class="sub">البرنامج مقفول لحد ما '+(isTrial()?'تشترك':'تجدد')+'. كل بياناتك محفوظة زي ما هي، وأول ما الاشتراك يتفعّل البرنامج هيفتح لوحده.</div>'+(S.mem&&S.mem.serial?'<div class="sub" style="margin-top:6px">السيريال: <b dir="ltr">'+serialStr(S.mem.serial)+'</b></div>':'')+'</div>'}
+  else if(stopped)h+='<div class="card" style="text-align:right;margin-top:16px"><div class="sect" style="margin-top:0">⛔ الحساب ده متوقف</div><div class="sub">الحساب اتوقف من صاحب البرنامج. بياناتك محفوظة زي ما هي، وأول ما يتفعّل تاني هتلاقيها كلها.</div></div>';
   else h+='<div class="card" style="text-align:right;margin-top:16px"><div class="sect" style="margin-top:0">🔑 حسابك محتاج تفعيل</div><div class="sub" style="margin-bottom:12px">البرنامج بقى بالدعوة بس. اكتب كود الدعوة اللي وصلك من صاحب البرنامج، وبياناتك كلها هتفضل زي ما هي.</div>'+
     '<label class="fld"><span>كود الدعوة</span><input id="gInv" dir="ltr" autocapitalize="characters" autocorrect="off" spellcheck="false" value="'+esc(INV)+'" style="letter-spacing:2px;font-weight:700"></label><div class="err" id="gErr" style="color:var(--bad);font-size:14px;min-height:20px;margin:0 0 8px"></div><button class="btn" id="gBtn">تفعيل الحساب</button></div>';
   h+='<div id="gContact"></div><button class="btn danger" style="margin-top:12px" id="gOut">تسجيل خروج</button></div>';
   app.innerHTML=h;
-  contactBtn($("#gContact"),stopped?"السلام عليكم، حسابي في برنامج الحسابات متوقف"+(un?" (اسم المستخدم: "+un+")":""):"السلام عليكم، عايز كود تفعيل لحسابي في برنامج الحسابات"+(un?" (اسم المستخدم: "+un+")":""));
+  contactBtn($("#gContact"),exp?subMsg():stopped?"السلام عليكم، حسابي في برنامج الحسابات متوقف"+(un?" (اسم المستخدم: "+un+")":""):"السلام عليكم، عايز كود تفعيل لحسابي في برنامج الحسابات"+(un?" (اسم المستخدم: "+un+")":""));
   $("#gOut").onclick=function(){FBA.auth().signOut().then(function(){location.reload()})};
-  if(stopped)return;
+  if(stopped||exp)return;
   $("#gBtn").onclick=async function(){
     var b=this,er=$("#gErr"),c=normCode($("#gInv").value);if(!c){er.textContent="اكتب كود الدعوة";return}
     b.disabled=true;er.textContent="";var iv=await inviteGet(c),ie=inviteErr(iv);if(ie){er.textContent=ie;b.disabled=false;return}
@@ -4778,6 +4782,9 @@ async function boot(){
     return;
   }
   S.auth="in";S.mem=mem;S.expired=subExpired();lockWrites();
+  if(S.expired){S.auth="gate";S.gate="expired";render();
+    memRef.onSnapshot(function(d){if(!d.exists)return;var x=d.data();S.mem=x;if(x.active!==true||!subExpired())location.reload()},function(){});
+    setInterval(function(){if(!subExpired())location.reload()},5*60e3);return}
   if(mem&&mem.expiresAt)pubCfg().then(function(){refresh()});
   setInterval(function(){if(subExpired()!==S.expired)location.reload()},5*60e3);
   if(mem){
