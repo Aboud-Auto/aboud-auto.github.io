@@ -1624,19 +1624,27 @@ function renderLogin(){
     }catch(err){fail(msg(err))}
   };
 }
+/* الحساب اللي اتعمل بدعوة لبرنامج واحد (كشكول بس / عهدة بس) مايفتحش غير برنامجه، إلا لو الأدمن فعّله له اشتراك هنا */
+async function appAllowed(uid,m){
+  if(DEMO||!m)return true;if(m.subs&&m.subs[APP_KEY])return true;if(m.apps&&m.apps[APP_KEY])return true;
+  if(!m.invite||m.invite==="admin")return true;
+  var k="hb_only_"+uid,o=lsGet(k);
+  try{var d=await FS.doc("invites/"+m.invite).get({source:"server"});o=(d.exists&&d.data().app)||"-";lsSet(k,o)}catch(e){}
+  return !o||o==="-"||o===APP_KEY}
 function renderGate(){
   var app=$("#app");$("#nav").innerHTML="";applyBrand();
-  var stopped=S.gate==="stopped",exp=S.gate==="expired",un=lsGet("hb_user")||"";
+  var noapp=S.gate==="noapp",stopped=S.gate==="stopped",exp=S.gate==="expired",un=lsGet("hb_user")||"";
   var h='<div class="login"><img src="'+esc(brandLogo())+'" alt=""><h2>'+esc(brandName())+'</h2>';
-  if(exp){var X=effSub()||{};h+='<div class="card" style="text-align:right;margin-top:16px;border-color:var(--bad)"><div class="sect" style="margin-top:0;color:var(--bad)">⛔ '+(isTrial()?'الشهر المجاني':'الاشتراك')+' في برنامج '+esc(APP_NAME)+' خلص'+(X.expiresAt?' يوم '+fdateS(X.expiresAt):'')+'</div><div class="sub">البرنامج مقفول لحد ما '+(isTrial()?'تشترك':'تجدد')+'. كل بياناتك محفوظة زي ما هي، وأول ما الاشتراك يتفعّل البرنامج هيفتح لوحده.</div>'+(S.mem&&S.mem.serial?'<div class="sub" style="margin-top:6px">السيريال: <b dir="ltr">'+serialStr(S.mem.serial)+'</b></div>':'')+'</div>'}
+  if(noapp)h+='<div class="card" style="text-align:right;margin-top:16px"><div class="sect" style="margin-top:0">🔒 الحساب ده مش مشترك في برنامج '+esc(APP_NAME)+'</div><div class="sub">حسابك متفعّل على برنامج تاني بس. لو محتاج برنامج '+esc(APP_NAME)+' كلّم صاحب البرنامج يفعّلهولك، وأول ما يتفعّل هيفتح لوحده.</div></div>';
+  else if(exp){var X=effSub()||{};h+='<div class="card" style="text-align:right;margin-top:16px;border-color:var(--bad)"><div class="sect" style="margin-top:0;color:var(--bad)">⛔ '+(isTrial()?'الشهر المجاني':'الاشتراك')+' في برنامج '+esc(APP_NAME)+' خلص'+(X.expiresAt?' يوم '+fdateS(X.expiresAt):'')+'</div><div class="sub">البرنامج مقفول لحد ما '+(isTrial()?'تشترك':'تجدد')+'. كل بياناتك محفوظة زي ما هي، وأول ما الاشتراك يتفعّل البرنامج هيفتح لوحده.</div>'+(S.mem&&S.mem.serial?'<div class="sub" style="margin-top:6px">السيريال: <b dir="ltr">'+serialStr(S.mem.serial)+'</b></div>':'')+'</div>'}
   else if(stopped)h+='<div class="card" style="text-align:right;margin-top:16px"><div class="sect" style="margin-top:0">⛔ الحساب ده متوقف</div><div class="sub">الحساب اتوقف من صاحب البرنامج. بياناتك محفوظة زي ما هي، وأول ما يتفعّل تاني هتلاقيها كلها.</div></div>';
   else h+='<div class="card" style="text-align:right;margin-top:16px"><div class="sect" style="margin-top:0">🔑 حسابك محتاج تفعيل</div><div class="sub" style="margin-bottom:12px">البرنامج بقى بالدعوة بس. اكتب كود الدعوة اللي وصلك من صاحب البرنامج، وبياناتك كلها هتفضل زي ما هي.</div>'+
     '<label class="fld"><span>كود الدعوة</span><input id="gInv" dir="ltr" autocapitalize="characters" autocorrect="off" spellcheck="false" value="'+esc(INV)+'" style="letter-spacing:2px;font-weight:700"></label><div class="err" id="gErr" style="color:var(--bad);font-size:14px;min-height:20px;margin:0 0 8px"></div><button class="btn" id="gBtn">تفعيل الحساب</button></div>';
   h+='<div id="gContact"></div><button class="btn danger" style="margin-top:12px" id="gOut">تسجيل خروج</button></div>';
   app.innerHTML=h;
-  contactBtn($("#gContact"),exp?subMsg():stopped?"السلام عليكم، حسابي في برنامج الحسابات متوقف"+(un?" (اسم المستخدم: "+un+")":""):"السلام عليكم، عايز كود تفعيل لحسابي في برنامج الحسابات"+(un?" (اسم المستخدم: "+un+")":""));
+  contactBtn($("#gContact"),noapp?"السلام عليكم، عايز أشترك في برنامج "+APP_NAME+(un?" (اسم المستخدم: "+un+")":""):exp?subMsg():stopped?"السلام عليكم، حسابي في برنامج الحسابات متوقف"+(un?" (اسم المستخدم: "+un+")":""):"السلام عليكم، عايز كود تفعيل لحسابي في برنامج الحسابات"+(un?" (اسم المستخدم: "+un+")":""));
   $("#gOut").onclick=function(){FBA.auth().signOut().then(function(){location.reload()})};
-  if(stopped||exp)return;
+  if(stopped||exp||noapp)return;
   $("#gBtn").onclick=async function(){
     var b=this,er=$("#gErr"),c=normCode($("#gInv").value);if(!c){er.textContent="اكتب كود الدعوة";return}
     b.disabled=true;er.textContent="";var iv=await inviteGet(c),ie=inviteErr(iv);if(ie){er.textContent=ie;b.disabled=false;return}
@@ -4781,6 +4789,8 @@ async function boot(){
     memRef.onSnapshot(function(d){if(d.exists&&d.data().active===true)location.reload()},function(){});
     return;
   }
+  if(mem&&!(await appAllowed(user.uid,mem))){S.auth="gate";S.gate="noapp";S.mem=mem;render();
+    memRef.onSnapshot(function(d){if(!d.exists)return;var x=d.data();if(x.subs&&x.subs[APP_KEY])location.reload()},function(){});return}
   S.auth="in";S.mem=mem;S.expired=subExpired();lockWrites();
   if(S.expired){S.auth="gate";S.gate="expired";render();
     memRef.onSnapshot(function(d){if(!d.exists)return;var x=d.data();S.mem=x;if(x.active!==true||!subExpired())location.reload()},function(){});
