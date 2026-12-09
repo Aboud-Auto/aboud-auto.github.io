@@ -363,10 +363,18 @@ function appUse(m,k,im){var a=m.apps&&m.apps[k];if(a&&a.lastSeen)return {lastSee
   var iv=(im||{})[m.id]||{};if(k==="kashkol"&&iv.app==="kashkol"&&m.lastSeen)return {lastSeen:m.lastSeen,opens:m.opens||0,device:m.device,standalone:m.standalone,old:1};
   return null}
 function appsLine(m,im){return APPS.slice(0,3).map(function(x){var u=appUse(m,x[0],im);return x[1]+" "+(u?ago(u.lastSeen):"—")}).join(" · ")}
+/* اشتراك البرنامج جوه كارت كل عميل في صفحة «البرامج»، عشان التحكم يبقى من نفس المكان */
+function apSubBlock(m,k,im){
+  if(!m||(k!=="ohda"&&k!=="kashkol"))return "";
+  var o=onlyApp(m,im),x=appSub(m,k),st,btn;
+  if(o===k&&!x){st=planName(m.plan)+" · "+untilTxt(m);btn='<button class="btn small" style="margin-top:8px" data-act="renew" data-id="'+m.id+'">🔑 تجديد / تغيير الاشتراك</button>'}
+  else{st=x?planName(x.plan)+" · "+subOne(x):k==="ohda"?ohdaFreeTxt(m):(o?"مش مفعّل":"مع اشتراك المعرض ("+untilTxt(m)+")");
+    btn='<button class="btn small" style="margin-top:8px" data-act="asOpen" data-id="m|'+m.id+'|'+k+'">🔑 '+(x?"تجديد / تغيير الاشتراك":"حدّدله اشتراك")+'</button>'}
+  return kv("اشتراك "+SUBAPPS[k][1],'<span style="font-weight:600;font-size:13px">'+st+'</span>')+btn}
 function renderApps(){
   var k=S.ap||"main",im=invByUid(),wk=Date.now()-7*864e5,dy=Date.now()-864e5,L=[],none=[];
   if(k==="tawkil")(S.tmem||[]).forEach(function(m){if(m.lastSeen)L.push({nm:m.shop||m.username||"—",sub:"👤 "+(m.username||""),u:{lastSeen:m.lastSeen,opens:m.opens||0,device:m.device,standalone:m.standalone},active:m.active});else none.push(m.shop||m.username||"—")});
-  else S.members.forEach(function(m){if(m.id===ME.uid)return;var u=appUse(m,k,im);if(u)L.push({nm:memberName(m,im),sub:serialStr(m.serial)+(m.shop?" · 🏪 "+m.shop:""),u:u,active:m.active});else none.push(memberName(m,im))});
+  else S.members.forEach(function(m){if(m.id===ME.uid)return;var u=appUse(m,k,im);if(u)L.push({nm:memberName(m,im),sub:serialStr(m.serial)+(m.shop?" · 🏪 "+m.shop:""),u:u,active:m.active,m:m});else none.push(memberName(m,im))});
   L.sort(function(a,b){return b.u.lastSeen-a.u.lastSeen});
   var anyNew=S.members.some(function(m){return m.apps});
   var h=brandHead("البرامج","مين فاتح كل برنامج، كل واحد لوحده");
@@ -375,7 +383,7 @@ function renderApps(){
   h+='<div class="tiles">'+tile("فتحوه",L.length)+tile("آخر 24 ساعة",L.filter(function(x){return x.u.lastSeen>dy}).length)+tile("آخر 7 أيام",L.filter(function(x){return x.u.lastSeen>wk}).length)+tile("نزّلوه على الشاشة",L.filter(function(x){return x.u.standalone}).length)+'</div>';
   h+='<div class="sect">اللي فاتحين '+APPS.filter(function(x){return x[0]===k})[0][2]+' ('+L.length+')</div>';
   h+=L.length?L.map(function(x){return '<div class="card"><div class="ch"><div><div class="nm">'+esc(x.nm)+'</div><div class="sub">'+esc(x.sub)+'</div></div><span class="badge '+(x.active?"b-on":"b-off")+'">'+(x.active?"شغّال":"متوقف")+'</span></div>'+
-    kv("آخر مرة فتح",ago(x.u.lastSeen)+(x.u.old?' <span class="sub">(قبل التحديث)</span>':''))+kv("فتحه",(x.u.opens||0)+" مرة")+(x.u.device?kv("الجهاز",esc(x.u.device)):"")+kv("على الشاشة",x.u.standalone?"✔ أيوه":"لأ (من المتصفح)")+'</div>'}).join(""):'<div class="empty">لسه محدش فتحه'+(k!=="tawkil"?" من ساعة التحديث":"")+'</div>';
+    kv("آخر مرة فتح",ago(x.u.lastSeen)+(x.u.old?' <span class="sub">(قبل التحديث)</span>':''))+kv("فتحه",(x.u.opens||0)+" مرة")+(x.u.device?kv("الجهاز",esc(x.u.device)):"")+kv("على الشاشة",x.u.standalone?"✔ أيوه":"لأ (من المتصفح)")+apSubBlock(x.m,k,im)+'</div>'}).join(""):'<div class="empty">لسه محدش فتحه'+(k!=="tawkil"?" من ساعة التحديث":"")+'</div>';
   if(none.length)h+='<div class="sect">لسه مافتحوش ('+none.length+')</div><div class="card"><div class="sub">'+none.map(esc).join(" · ")+'</div></div>';
   return h;
 }
