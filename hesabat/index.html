@@ -4919,5 +4919,51 @@ if("serviceWorker" in navigator){
   if(document.body)show();else document.addEventListener("DOMContentLoaded",show);
 }catch(e){}})();
 </script>
+<script>
+/* تحديث تلقائي: أول ما البرنامج يفتح أو يرجع من الخلفية وفيه نت، يتأكد هل فيه نسخة أحدث على الموقع.
+   لو فيه: يحدّث لوحده في ثانية، إلا لو حد فاتح شاشة إدخال أو بيكتب، ساعتها يظهر شريط «تحديث» بضغطة. */
+(function(){
+  if(!window.fetch||!window.DOMParser)return;
+  var path=location.pathname,url=location.origin+path,key=/\/$/.test(path)?path+"index.html":path;
+  var LK="autoupd:"+path,last=0,busyNow=false;
+  function code(doc){var s=doc.querySelectorAll("script:not([src])"),t="";for(var i=0;i<s.length;i++)t+=s[i].textContent+"\u0001";return t}
+  function hash(t){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return String(h>>>0)+":"+t.length}
+  function store(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+  function read(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function busy(){
+    var a=document.activeElement;if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))return true;
+    var ov=document.querySelector("#ov.show,.ov.show,.overlay.show,.modal.show");return !!ov}
+  function bar(){
+    if(document.getElementById("updBar"))return;
+    var b=document.createElement("div");b.id="updBar";
+    b.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9999;background:#d4af37;color:#0a0804;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font:700 15px Cairo,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5)";
+    b.innerHTML='<span style="flex:1">في تحديث جديد للبرنامج</span><button style="border:0;border-radius:10px;padding:8px 14px;background:#0a0804;color:#d4af37;font:700 14px Cairo,sans-serif">تحديث</button><button aria-label="إغلاق" style="border:0;background:none;color:#0a0804;font-size:20px;padding:0 4px">×</button>';
+    var bt=b.getElementsByTagName("button");bt[0].onclick=function(){location.reload()};bt[1].onclick=function(){b.remove()};
+    document.body.appendChild(b)}
+  function check(){
+    if(Date.now()-last<30000||navigator.onLine===false)return;last=Date.now();
+    var mine=hash(code(document));
+    fetch(url,{cache:"no-store",credentials:"same-origin"}).then(function(r){
+      if(!r.ok)return;var r2=r.clone();
+      return r.text().then(function(txt){
+        var fresh=hash(code(new DOMParser().parseFromString(txt,"text/html")));
+        if(fresh===mine){store(LK,null);return}
+        if(read(LK+":skip")===fresh)return;            // نسخة اتجربت قبل كده ومش بتتطابق، ماتعيدش
+        if(read(LK)===fresh){store(LK+":skip",fresh);return} // حدّثنا مرة ولسه مختلفة: وقف عشان مايلفش
+        // جهّز النسخة الجديدة: كاش المتصفح + النسخة المحفوظة للفتح من غير نت
+        var jobs=[fetch(url,{cache:"reload",credentials:"same-origin"}).catch(function(){})];
+        if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.open(k).then(function(c){
+          return c.match(key).then(function(m){if(m)return c.put(key,r2.clone())})})}))}).catch(function(){}));
+        return Promise.all(jobs).then(function(){
+          if(busy()){bar();return}
+          store(LK,fresh);location.reload()});
+      });
+    }).catch(function(){});
+  }
+  window.addEventListener("load",function(){setTimeout(check,1200)});
+  document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")setTimeout(check,600)});
+  setInterval(function(){if(document.visibilityState==="visible")check()},5*60e3);
+})();
+</script>
 </body>
 </html>
