@@ -1589,9 +1589,13 @@ async function claimInvite(code,username){
 }
 function inviteErr(iv){return !iv?"كود الدعوة غلط، اتأكد منه":iv.err?(/network|unavailable/.test(iv.err.code||"")?"مفيش نت، اتأكد من الاتصال":"مقدرناش نتأكد من الكود، جرّب تاني"):iv.used?"كود الدعوة ده اتستخدم قبل كده، اطلب كود جديد":""}
 /* ---------- subscription ---------- */
-/* كل برنامج ليه اشتراك لوحده (members.subs.ohda)، ولو لسه ماتحددش بيمشي على اشتراك الحساب الأساسي */
-var APP_KEY="ohda",APP_NAME="العهدة";
-function effSub(){var m=S.mem;if(!m)return null;var s=m.subs&&m.subs[APP_KEY];return s||m}
+/* العهدة ليها اشتراك لوحده دايماً (members.subs.ohda)، حتى لو نفس حساب المعرض.
+   حساب «العهدة بس» اشتراكه الأساسي هو اشتراك العهدة. غير كده: لو لسه ماتحددلوش اشتراك عهدة
+   بياخد شهر مجاني من أول مرة فتح فيها العهدة، وبعدها يتقفل لحد ما الأدمن يفعّله */
+var APP_KEY="ohda",APP_NAME="العهدة",ONLY_APP="";
+function ohSince(m){var a=m&&m.apps&&m.apps[APP_KEY];return a&&a.since||Date.now()}
+function effSub(){var m=S.mem;if(!m)return null;var s=m.subs&&m.subs[APP_KEY];if(s)return s;if(ONLY_APP===APP_KEY)return m;
+  var d=new Date(ohSince(m));d.setMonth(d.getMonth()+1);return {plan:"trial",expiresAt:d.getTime()}}
 var PLAN_NAMES={trial:"🎁 شهر مجاني",monthly:"شهري",yearly:"سنوي",lifetime:"مدى الحياة"};
 function isTrial(){var x=effSub();return !!(x&&x.plan==="trial")}
 function serialStr(n){return n?"AA-"+String(n).padStart(4,"0"):""}
@@ -1711,10 +1715,12 @@ function renderLogin(){
 }
 /* الحساب اللي اتعمل بدعوة لبرنامج واحد (كشكول بس / عهدة بس) مايفتحش غير برنامجه، إلا لو الأدمن فعّله له اشتراك هنا */
 async function appAllowed(uid,m){
-  if(DEMO||!m)return true;if(m.subs&&m.subs[APP_KEY])return true;if(m.apps&&m.apps[APP_KEY])return true;
-  if(!m.invite||m.invite==="admin")return true;
+  if(DEMO||!m)return true;
   var k="hb_only_"+uid,o=lsGet(k);
-  try{var d=await FS.doc("invites/"+m.invite).get({source:"server"});o=(d.exists&&d.data().app)||"-";lsSet(k,o)}catch(e){}
+  if(!m.invite||m.invite==="admin")o="-";
+  else try{var d=await FS.doc("invites/"+m.invite).get({source:"server"});o=(d.exists&&d.data().app)||"-";lsSet(k,o)}catch(e){}
+  ONLY_APP=o&&o!=="-"?o:"";
+  if(m.subs&&m.subs[APP_KEY])return true;
   return !o||o==="-"||o===APP_KEY}
 function renderGate(){
   var app=$("#app");$("#nav").innerHTML="";applyBrand();
@@ -4682,7 +4688,7 @@ async function boot(){
     if(user.email&&mem.email!==user.email)up.email=user.email;
     var un0=lsGet("hb_user");if(un0&&mem.username!==un0)up.username=un0;
     memRef.update(up).catch(function(){});
-    var ap={},AK="apps.ohda.";ap[AK+"lastSeen"]=Date.now();ap[AK+"opens"]=firebase.firestore.FieldValue.increment(1);ap[AK+"device"]=devName();ap[AK+"standalone"]=isStandalone();memRef.update(ap).catch(function(){});
+    var ap={},AK="apps.ohda.";ap[AK+"lastSeen"]=Date.now();ap[AK+"opens"]=firebase.firestore.FieldValue.increment(1);ap[AK+"device"]=devName();ap[AK+"standalone"]=isStandalone();if(!(mem.apps&&mem.apps[APP_KEY]&&mem.apps[APP_KEY].since))ap[AK+"since"]=Date.now();memRef.update(ap).catch(function(){});
     memRef.onSnapshot(function(d){
       if(!d.exists)return;var x=d.data();if(x.active===false)return location.reload();
       S.mem=x;if(subExpired()!==S.expired)return location.reload();
