@@ -109,7 +109,8 @@ button,input,select,textarea{font-family:inherit;font-size:16px;color:var(--text
 .x{border:0;background:var(--card);border-radius:99px;width:38px;height:38px;font-size:18px;cursor:pointer;color:var(--muted)}
 .fld{display:block;margin-bottom:12px}
 .fld>span{display:block;font-size:14px;color:var(--muted);margin-bottom:5px;font-weight:600}
-.fld input,.fld select,.prow input{width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:var(--card)}
+.fld input,.fld select,.fld textarea,.prow input{width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:var(--card)}
+.fld textarea{min-height:96px;resize:vertical;line-height:1.6}
 .fld input:focus,.fld select:focus,.search:focus,.prow input:focus{outline:2px solid var(--primary);outline-offset:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sxrow{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:5px;margin-bottom:8px;align-items:center}.sxrow select,.sxrow input{width:100%;min-width:0;border:1px solid var(--line);border-radius:14px;padding:12px 6px;font-size:14px!important;background:var(--card);color:inherit;font:inherit}
@@ -1231,7 +1232,12 @@ function ohCarExp(id){return S.oexp.filter(function(e){return !e.other&&e.carId=
 function ohTot(l){return l.reduce(function(t,e){return t+ohAmt(e)},0)}
 function ohCar(id){for(var i=0;i<S.ocars.length;i++)if(S.ocars[i].id===id)return S.ocars[i];return null}
 function ohBtns(coll,id){return '<button class="del" data-act="oh_ed" data-coll="'+coll+'" data-id="'+esc(id)+'" aria-label="تعديل">✏️</button><button class="del" data-act="oh_del" data-coll="'+coll+'" data-id="'+esc(id)+'" aria-label="حذف">🗑</button>'}
-function ohExpItem(e){return '<div class="item"><div style="flex:1"><div class="t">'+esc(e.type||"مصروف")+(e.refCar?' · 🚗 '+esc(e.refCar):'')+'</div><div class="d">'+dline(fdate(e.date),esc(e.note||""))+'</div></div><span class="num" style="font-weight:700">'+fmt(e.amount)+'</span>'+ohBtns("oexp",e.id)+'</div>'}
+/* AA-0009: الملاحظة كذا سطر (2026-12-12) */
+var MULTI_NOTE_SERIALS=[9];
+function multiNote(){return !!(S.mem&&MULTI_NOTE_SERIALS.indexOf(+S.mem.serial)>=0)}
+function ohNoteF(v,ph){ph=ph?' placeholder="'+esc(ph)+'"':'';return multiNote()?fld("ملاحظة (اختياري) — اضغط Enter لسطر جديد",'<textarea name="note" rows="4" autocomplete="off"'+ph+'>'+esc(v||"")+'</textarea>'):fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off"'+ph+' value="'+esc(v||"")+'">')}
+function ohNt(n){var t=esc(n||"");return multiNote()?t.replace(/\r?\n/g,"<br>"):t.replace(/\s*\r?\n\s*/g," · ")}
+function ohExpItem(e){return '<div class="item"><div style="flex:1"><div class="t">'+esc(e.type||"مصروف")+(e.refCar?' · 🚗 '+esc(e.refCar):'')+'</div><div class="d">'+dline(fdate(e.date),ohNt(e.note))+'</div></div><span class="num" style="font-weight:700">'+fmt(e.amount)+'</span>'+ohBtns("oexp",e.id)+'</div>'}
 async function ohSet(p,o){await db.doc(p).set(await toStore(p,o))}
 /* أول مرة يتفتح بعد الفصل: اللي كان ظاهر في برنامج العهدة (العربيات اللي في المعرض ومصاريفها ورقم العهدة) بيتنقل زي ما هو، وبعد كده مفيش ربط */
 async function ohMigrate(){
@@ -1263,7 +1269,7 @@ function renderOhda2(){
   h+='<div class="sect">العربيات اللي في المعرض ('+open.length+')</div>';
   h+=open.length?open.map(function(c){var l=ohCarExp(c.id);
     return '<div class="card"><div class="kv"><span><b>🚗 '+esc(c.name)+'</b></span><b>'+m(ohTot(l))+'</b></div>'+
-      '<div class="item" style="border:0;padding-top:0"><div style="flex:1"><div class="d">دخلت '+fdate(c.date)+(c.note?' · '+esc(c.note):'')+'</div></div>'+ohBtns("ocars",c.id)+'</div>'+
+      '<div class="item" style="border:0;padding-top:0"><div style="flex:1"><div class="d">دخلت '+fdate(c.date)+(c.note?' · '+ohNt(c.note):'')+'</div></div>'+ohBtns("ocars",c.id)+'</div>'+
       (l.length?l.map(ohExpItem).join(""):'<div class="sub">لسه مفيش مصاريف عليها</div>')+
       '<div class="two" style="margin-top:8px"><button class="btn sec" data-act="oh_f" data-k="exp" data-car="'+esc(c.id)+'">+ مصروف</button><button class="btn sec" data-act="oh_close" data-id="'+esc(c.id)+'">✅ اتباعت · اقفلها</button></div></div>';
   }).join(""):'<div class="card"><div class="empty">مفيش عربيات. دوس «🚗 دخّل عربية» أول ما عربية تيجي المعرض.</div></div>';
@@ -1277,7 +1283,7 @@ function renderOhda2(){
   var mv=S.omoves.slice().sort(ohSort);
   h+='<button class="btn sec" style="margin-top:12px" data-act="oh_tg" data-k="mv">'+(S.ohMv?"▲":"▼")+' سجل العهدة (زيادة ونقص)</button>';
   if(S.ohMv)h+='<div class="card">'+(mv.length?mv.map(function(x){var o=x.kind==="out";
-    return '<div class="item"><div style="flex:1"><div class="t">'+(o?"➖ نقّصت العهدة":"➕ زوّدت العهدة")+'</div><div class="d">'+dline(fdate(x.date),esc(x.note||""))+'</div></div><span class="num '+(o?"bad":"good")+'" style="font-weight:700">'+fmt(x.amount)+'</span>'+ohBtns("omoves",x.id)+'</div>'}).join(""):'<div class="empty">لسه مفيش حركة</div>')+'</div>';
+    return '<div class="item"><div style="flex:1"><div class="t">'+(o?"➖ نقّصت العهدة":"➕ زوّدت العهدة")+'</div><div class="d">'+dline(fdate(x.date),ohNt(x.note))+'</div></div><span class="num '+(o?"bad":"good")+'" style="font-weight:700">'+fmt(x.amount)+'</span>'+ohBtns("omoves",x.id)+'</div>'}).join(""):'<div class="empty">لسه مفيش حركة</div>')+'</div>';
   h+='<button class="btn danger" style="margin:16px 0 24px" data-act="logout">'+(DEMO?"خروج من التجربة":"تسجيل خروج")+'</button>';
   return h;
 }
@@ -1285,10 +1291,10 @@ function ohForm(k,o){
   o=o||{};OHF={k:k,sub:o.sub,id:o.id};modal={type:"ohform"};var h="",R=ohCalc(),x=null;
   if(k==="move"){x=o.id?S.omoves.find(function(y){return y.id===o.id}):null;var sub=x?x.kind:o.sub;OHF.sub=sub;
     h=sheetHead(sub==="out"?"➖ نقّص العهدة":"➕ زوّد العهدة")+'<div class="sub" style="margin:0 2px 10px">'+(sub==="out"?"فلوس رجّعتها لصاحب المعرض أو اتشالت من العهدة.":"فلوس استلمتها وبقت معاك في العهدة.")+' العهدة دلوقتي: <b>'+m(R.cust)+'</b></div>'+
-      '<div class="two">'+fld("المبلغ",minp("amount",x?x.amount:""))+fld("التاريخ",dinp("date",x&&x.date))+'</div>'+fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off" value="'+esc(x?x.note||"":"")+'">');
+      '<div class="two">'+fld("المبلغ",minp("amount",x?x.amount:""))+fld("التاريخ",dinp("date",x&&x.date))+'</div>'+ohNoteF(x?x.note||"":"");
   }else if(k==="car"){x=o.id?ohCar(o.id):null;
     h=sheetHead(x?"تعديل العربية":"🚗 دخّل عربية")+fld("اسم العربية / الموديل / اللوحة",'<input name="name" autocomplete="off" placeholder="مثال: كورولا 2018 - أ ب ج 1234" value="'+esc(x?x.name:"")+'">')+
-      fld("تاريخ ما دخلت",dinp("date",x&&x.date))+fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off" placeholder="مثلاً: عملنا لها فحص ورخصة" value="'+esc(x?x.note||"":"")+'">');
+      fld("تاريخ ما دخلت",dinp("date",x&&x.date))+ohNoteF(x?x.note||"":"","مثلاً: عملنا لها فحص ورخصة");
   }else if(k==="exp"){x=o.id?S.oexp.find(function(y){return y.id===o.id}):null;
     var cars=S.ocars.filter(function(c){return !c.closed||(x&&c.id===x.carId)}).sort(ohSort);
     if(!cars.length){modal=null;OHF=null;return toast("دخّل العربية الأول")}
@@ -1297,14 +1303,14 @@ function ohForm(k,o){
       fld("العربية",'<select name="carId">'+cars.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===sel?" selected":"")+'>'+esc(c.name)+'</option>'}).join("")+'</select>')+
       '<div class="two">'+fld("المبلغ",minp("amount",x?x.amount:""))+fld("التاريخ",dinp("date",x&&x.date))+'</div>'+
       fld("النوع",'<input name="type" list="ohT" autocomplete="off" placeholder="مثلاً: سمكرة، كهربا، غسيل" value="'+esc(tp)+'"><datalist id="ohT">'+EXP_TYPES.map(function(t){return '<option value="'+esc(t)+'">'}).join("")+'</datalist>')+
-      fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off" value="'+esc(x?x.note||"":"")+'">');
+      ohNoteF(x?x.note||"":"");
   }else if(k==="oexp"){x=o.id?S.oexp.find(function(y){return y.id===o.id}):null;
     var cl=S.ocars.filter(function(c){return c.closed});
     h=sheetHead(x?"تعديل المصروف":"🧾 مصروفات أخرى")+'<div class="sub" style="margin:0 2px 10px">مصروف مش على عربية في المعرض (إيجار، كهربا، بوفيه، أو مصاريف طلعت على عربية اتقفلت). بيتخصم من اللي معاك. باقي معاك: <b>'+m(R.left,R.left<0?"bad":"")+'</b></div>'+
       fld("المصروف ده إيه؟",'<input name="type" list="ohO" autocomplete="off" placeholder="مثلاً: إيجار، كهربا، بوفيه" value="'+esc(x?x.type||"":"")+'"><datalist id="ohO">'+["إيجار","كهربا","مية","بوفيه","نت وتليفون","نضافة المعرض","مصاريف عربية اتباعت"].map(function(t){return '<option value="'+t+'">'}).join("")+'</datalist>')+
       '<div class="two">'+fld("المبلغ",minp("amount",x?x.amount:""))+fld("التاريخ",dinp("date",x&&x.date))+'</div>'+
       (cl.length?fld("على عربية اتقفلت؟ (اختياري)",'<select name="refCar"><option value="">لا، مصروف عام</option>'+cl.map(function(c){return '<option value="'+esc(c.name)+'"'+(x&&x.refCar===c.name?" selected":"")+'>'+esc(c.name)+'</option>'}).join("")+'</select>'):'')+
-      fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off" value="'+esc(x?x.note||"":"")+'">');
+      ohNoteF(x?x.note||"":"");
   }
   if(o.id&&!x){modal=null;OHF=null;return}
   openSheet(h+'<button class="btn" data-act="oh_save">'+(x?"حفظ التعديل":"حفظ")+'</button>');
