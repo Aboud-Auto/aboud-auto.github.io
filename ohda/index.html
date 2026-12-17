@@ -1235,6 +1235,9 @@ function ohBtns(coll,id){return '<button class="del" data-act="oh_ed" data-coll=
 /* AA-0009: الملاحظة كذا سطر (2026-12-12) */
 var MULTI_NOTE_SERIALS=[9];
 function multiNote(){return !!(S.mem&&MULTI_NOTE_SERIALS.indexOf(+S.mem.serial)>=0)}
+/* AA-0009: خانة "صرفت" في الكارت الدهبي = العهدة اللي معاك − الباقي بعد المصاريف (2026-12-17) */
+var SPENT_BOX_SERIALS=[9];
+function spentBox(){return !!(S.mem&&SPENT_BOX_SERIALS.indexOf(+S.mem.serial)>=0)}
 function ohNoteF(v,ph){ph=ph?' placeholder="'+esc(ph)+'"':'';return multiNote()?fld("ملاحظة (اختياري) — اضغط Enter لسطر جديد",'<textarea name="note" rows="4" autocomplete="off"'+ph+'>'+esc(v||"")+'</textarea>'):fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off"'+ph+' value="'+esc(v||"")+'">')}
 function ohNt(n){var t=esc(n||"");return multiNote()?t.replace(/\r?\n/g,"<br>"):t.replace(/\s*\r?\n\s*/g," · ")}
 function ohExpItem(e){return '<div class="item"><div style="flex:1"><div class="t">'+esc(e.type||"مصروف")+(e.refCar?' · 🚗 '+esc(e.refCar):'')+'</div><div class="d">'+dline(fdate(e.date),ohNt(e.note))+'</div></div><span class="num" style="font-weight:700">'+fmt(e.amount)+'</span>'+ohBtns("oexp",e.id)+'</div>'}
@@ -1258,8 +1261,9 @@ function renderOhda2(){
   var R=ohCalc(),open=S.ocars.filter(function(c){return !c.closed}).sort(ohSort),closed=S.ocars.filter(function(c){return c.closed}).sort(function(a,b){return String(b.closedAt||"").localeCompare(String(a.closedAt||""))});
   var oth=S.oexp.filter(function(e){return e.other}).sort(ohSort);
   var h='<div class="brand"><img src="'+esc(brandLogo())+'" alt=""><div><h1>🧾 العهدة</h1><div class="sub">'+esc(brandName())+' · '+fdate(todayStr())+'</div></div></div>'+
-    '<div class="hero"><div class="l">العهدة اللي معاك</div><div class="v">'+m(R.cust)+'</div>'+
-      '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,.15)"><div class="l">'+(R.left<0?'العهدة بالسالب (هتتظبط لما تزوّد العهدة)':'باقي معاك بعد المصاريف')+'</div><div class="v" style="'+(R.left<0?'color:#8a1414':'')+'">'+m(R.left)+'</div></div></div>'+
+    '<div class="hero">'+(spentBox()?'<div style="display:flex;align-items:stretch;gap:12px"><div style="flex:1;min-width:0">':'')+'<div class="l">العهدة اللي معاك</div><div class="v">'+m(R.cust)+'</div>'+
+      '<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,.15)"><div class="l">'+(R.left<0?'العهدة بالسالب (هتتظبط لما تزوّد العهدة)':'باقي معاك بعد المصاريف')+'</div><div class="v" style="'+(R.left<0?'color:#8a1414':'')+'">'+m(R.left)+'</div></div>'+
+      (spentBox()?'</div><div style="border-inline-start:1px solid rgba(0,0,0,.15);padding-inline-start:12px;display:flex;flex-direction:column;justify-content:center;min-width:0"><div class="l">صرفت</div><div class="v" style="font-size:26px;white-space:nowrap">'+m(R.cust-R.left)+'</div></div></div>':'')+'</div>'+
     '<div class="actions">'+
       '<button class="abtn" data-act="oh_f" data-k="move" data-sub="in"><span class="ic">➕</span>زوّد العهدة</button>'+
       '<button class="abtn" data-act="oh_f" data-k="move" data-sub="out"><span class="ic">➖</span>نقّص العهدة</button>'+
