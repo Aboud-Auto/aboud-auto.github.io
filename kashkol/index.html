@@ -4941,7 +4941,7 @@ document.head.appendChild(st)})();
 function kBook(){var b=S.kbook||"";if(b&&!S.kbooks.some(function(x){return x.id===b}))b="";return b}
 function kBookObj(){var b=kBook();return b?S.kbooks.find(function(x){return x.id===b}):null}
 function kSetBook(b){S.kbook=b||"";S.kcur=null;lsSet("k_book",S.kbook||null);render();window.scrollTo(0,0)}
-async function kSaveBooks(list){var p="ksettings/books",un=unRec(p,{list:list});try{await db.doc(p).set(await toStore(p,{list:list,at:Date.now()}));S.kbooks=list;return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
+async function kSaveBooks(list){var p="ksettings/books",un=unRec(p,{list:list});try{await kAck(db.doc(p).set(await toStore(p,{list:list,at:Date.now()})),un);S.kbooks=list;return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
 function kPagesSorted(book){var b=book===undefined?kBook():book;return S.kp.filter(function(p){return (p.book||"")===b}).sort(function(a,b){return (+a.no||0)-(+b.no||0)||(a.at||0)-(b.at||0)})}
 function kCurPage(){var P=kPagesSorted();if(!P.length)return null;var c=P.find(function(p){return p.id===S.kcur});return c||P[P.length-1]}
 /* «إضافة سطر تحته»: البند الجديد بيتحفظ معاه after = البند اللي تحته، فبيتعرض بعده على طول
@@ -4968,8 +4968,17 @@ function kRows(pid,depth){
 }
 function kTot(pid,depth){var R=kRows(pid,depth),d=0,c=0;R.D.forEach(function(e){d+=+e.amount||0});R.C.forEach(function(e){c+=+e.amount||0});return {d:d,c:c,r:d-c}}
 function kRid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
-async function kPut(coll,id,data){var p=coll+"/"+id,un=unRec(p,data);try{await db.doc(p).set(await toStore(p,data));return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
-async function kDel(coll,id){var un=unRec(coll+"/"+id,null);try{await db.doc(coll+"/"+id).delete();return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحذف، جرّب تاني");return false}}
+/* الحفظ من غير نت: Firestore بيسجّل على الجهاز فورًا وبيرفع لوحده لما النت يرجع، بس الرد من السيرفر مش بييجي.
+   فمانستناش الرد: من غير نت بنكمّل على طول، ونت ضعيف بنستنى 4 ثواني بالكتير. لو السيرفر رفض بعد كده بننبّه */
+async function kAck(w,un){
+  var late=false,off=navigator.onLine===false||Date.now()<(kAck.slow||0);
+  w=Promise.resolve(w);
+  w.then(function(){kAck.slow=0},function(e){if(!late)return;if(un)un();if(!e||e.code!=="expired")toast("⚠️ في حركة ماتحفظتش على السيرفر، راجع آخر حاجة سجلتها")});
+  await Promise.race([w,new Promise(function(ok){setTimeout(function(){late=true;ok()},off?80:4000)})]);
+  if(late&&!off)kAck.slow=Date.now()+20000;
+}
+async function kPut(coll,id,data){var p=coll+"/"+id,un=unRec(p,data);try{await kAck(db.doc(p).set(await toStore(p,data)),un);return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
+async function kDel(coll,id){var un=unRec(coll+"/"+id,null);try{await kAck(db.doc(coll+"/"+id).delete(),un);return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحذف، جرّب تاني");return false}}
 
 function kRender(){
   if(S.kview==="cars")return kcRender();
@@ -5054,7 +5063,7 @@ async function kCapSave(){
   if(f>c)return toast("العهدة أكبر من رأس المال");
   var BO=kBookObj(),KO=BO||S.kcap||{},capL="تعديل رأس المال: كان "+fmt(KO.capital)+" (عهدة "+fmt(KO.custody)+") وبقى "+fmt(c)+" (عهدة "+fmt(f)+")";
   if(BO){var L=S.kbooks.map(function(x){return x.id===BO.id?Object.assign({},x,{capital:c,custody:f}):x});if(await kStep(capL,function(){return kSaveBooks(L)})){closeSheet();toast("اتحفظ ✔");render()}return}
-  var p="ksettings/main",un=null;try{await kStep(capL,async function(){un=unRec(p,{capital:c,custody:f});await db.doc(p).set(await toStore(p,{capital:c,custody:f,at:Date.now()}))});closeSheet();toast("اتحفظ ✔")}catch(e){if(un)un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني")}
+  var p="ksettings/main",un=null;try{await kStep(capL,async function(){un=unRec(p,{capital:c,custody:f});await kAck(db.doc(p).set(await toStore(p,{capital:c,custody:f,at:Date.now()})),un)});closeSheet();toast("اتحفظ ✔")}catch(e){if(un)un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني")}
 }
 function kPages(){
   var P=kPagesSorted(),cur=kCurPage();
@@ -5449,7 +5458,7 @@ async function unApply(T){
   for(var s=0;s<T.length;s+=400){
     var bt=FS.batch();T.slice(s,s+400).forEach(function(t,q){var ref=db.doc(t.p),d=W[s+q];if(d)bt.set(ref,d);else bt.delete(ref)});
     /* من غير نت الحفظ بيتسجّل على الجهاز وبيتبعت لما النت يرجع، فمانستناش رد السيرفر */
-    var c=bt.commit();if(navigator.onLine===false)c.catch(function(){});else await Promise.race([c,new Promise(function(ok){setTimeout(ok,6000)})]);
+    await kAck(bt.commit());
   }
 }
 async function unGo(redo){
