@@ -4896,7 +4896,7 @@ async function kFallback(){
   try{await one("kpages","kp");await one("kentries","ke");refresh()}
   catch(e){S.kdiag="مش قادر أوصل للكشكول ("+esc(String(e&&e.code||e&&e.message||e))+"). اتأكد من النت واقفل الصفحة وافتحها تاني.";render()}
 }
-refresh=function(){try{encMigrate()}catch(e){}try{rcBoot()}catch(e){}render();if(modal&&modal.type==="kpages")kPages();else if(modal&&modal.type==="kcview")kcView(modal.id)};
+refresh=function(){try{encMigrate()}catch(e){}try{rcBoot()}catch(e){}try{unLoad()}catch(e){}render();if(modal&&modal.type==="kpages")kPages();else if(modal&&modal.type==="kundo")unSheet();else if(modal&&modal.type==="kcview")kcView(modal.id)};
 (function(){var st=document.createElement("style");st.textContent=
 '.kbar{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#e9c75a,#b8902a);color:#0a0804;border-radius:16px;padding:10px 12px;margin-bottom:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}'+
 '.kbar .l{font-size:12px;font-weight:700;opacity:.8}.kbar .v{font-size:18px;font-weight:800}'+
@@ -4941,7 +4941,7 @@ document.head.appendChild(st)})();
 function kBook(){var b=S.kbook||"";if(b&&!S.kbooks.some(function(x){return x.id===b}))b="";return b}
 function kBookObj(){var b=kBook();return b?S.kbooks.find(function(x){return x.id===b}):null}
 function kSetBook(b){S.kbook=b||"";S.kcur=null;lsSet("k_book",S.kbook||null);render();window.scrollTo(0,0)}
-async function kSaveBooks(list){var p="ksettings/books";try{await db.doc(p).set(await toStore(p,{list:list,at:Date.now()}));S.kbooks=list;return true}catch(e){if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
+async function kSaveBooks(list){var p="ksettings/books",un=unRec(p,{list:list});try{await db.doc(p).set(await toStore(p,{list:list,at:Date.now()}));S.kbooks=list;return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
 function kPagesSorted(book){var b=book===undefined?kBook():book;return S.kp.filter(function(p){return (p.book||"")===b}).sort(function(a,b){return (+a.no||0)-(+b.no||0)||(a.at||0)-(b.at||0)})}
 function kCurPage(){var P=kPagesSorted();if(!P.length)return null;var c=P.find(function(p){return p.id===S.kcur});return c||P[P.length-1]}
 /* «إضافة سطر تحته»: البند الجديد بيتحفظ معاه after = البند اللي تحته، فبيتعرض بعده على طول
@@ -4968,8 +4968,8 @@ function kRows(pid,depth){
 }
 function kTot(pid,depth){var R=kRows(pid,depth),d=0,c=0;R.D.forEach(function(e){d+=+e.amount||0});R.C.forEach(function(e){c+=+e.amount||0});return {d:d,c:c,r:d-c}}
 function kRid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
-async function kPut(coll,id,data){var p=coll+"/"+id;try{await db.doc(p).set(await toStore(p,data));return true}catch(e){if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
-async function kDel(coll,id){try{await db.doc(coll+"/"+id).delete();return true}catch(e){if(!e||e.code!=="expired")toast("تعذر الحذف، جرّب تاني");return false}}
+async function kPut(coll,id,data){var p=coll+"/"+id,un=unRec(p,data);try{await db.doc(p).set(await toStore(p,data));return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني");return false}}
+async function kDel(coll,id){var un=unRec(coll+"/"+id,null);try{await db.doc(coll+"/"+id).delete();return true}catch(e){un();if(!e||e.code!=="expired")toast("تعذر الحذف، جرّب تاني");return false}}
 
 function kRender(){
   if(S.kview==="cars")return kcRender();
@@ -4988,7 +4988,7 @@ function kRender(){
   if(DEMO)head='<div class="banner" style="margin-bottom:10px">👀 دي نسخة تجريبية: جرّب براحتك، مفيش حاجة هتتحفظ. <button class="btn small" data-k="demoexit">خروج من التجربة</button></div>'+head.replace('data-k="logout"','data-k="demoexit"');
   var P=kPagesSorted(),cur=kCurPage();
   if(!cur){
-    app.innerHTML=head+'<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:44px">📒</div><h2 style="margin:6px 0">كشكول جديد</h2><div class="sub" style="margin-bottom:16px">'+(BO?"ده كشكول <b>"+esc(BO.name)+"</b> لوحده. ":"")+'سجّل فيه الداخل (مدين) والخارج (دائن) زي الكشكول الورق بالظبط. كل صفحة ليها إجماليها لوحدها.</div><button class="btn" data-k="newpage">ابدأ أول صفحة</button></div>';
+    app.innerHTML=head+'<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:44px">📒</div><h2 style="margin:6px 0">كشكول جديد</h2><div class="sub" style="margin-bottom:16px">'+(BO?"ده كشكول <b>"+esc(BO.name)+"</b> لوحده. ":"")+'سجّل فيه الداخل (مدين) والخارج (دائن) زي الكشكول الورق بالظبط. كل صفحة ليها إجماليها لوحدها.</div><button class="btn" data-k="newpage">ابدأ أول صفحة</button></div>'+(UN.u.length||UN.r.length?'<div class="kfab k1">'+unBtn()+'</div>':'');
     return;
   }
   var i=P.indexOf(cur),T=kTot(cur.id),E=kEntries(cur.id),last=i===P.length-1;
@@ -5012,7 +5012,7 @@ function kRender(){
     '<div class="sub" style="text-align:center;margin-top:8px">'+(cur.locked?"🔒 صفحة مقفولة — للعرض بس":"✏️ اضغط على أي بند عشان تعدّله أو تحذفه")+'</div>'+
     '<div class="two" style="margin:10px 0 '+(last&&P.length>1?"10px":"90px")+'"><button class="btn sec" data-k="pages">📚 كل الصفحات</button><button class="btn sec" data-k="newpage">➕ صفحة جديدة</button></div>'+
     (last&&P.length>1?'<button class="btn sec small" style="display:block;margin:0 auto 90px;color:var(--bad)" data-k="pdel" data-id="'+esc(cur.id)+'">🗑 مسح الصفحة دي (اتفتحت بالغلط)</button>':'')+
-    (cur.locked?'':'<div class="kfab"><button class="in" data-k="add" data-side="d">＋ داخل</button><button class="out" data-k="add" data-side="c">－ خارج</button></div>');
+    (cur.locked?'<div class="kfab k1">'+unBtn()+'</div>':'<div class="kfab k3"><button class="in" data-k="add" data-side="d">＋ داخل</button>'+unBtn()+'<button class="out" data-k="add" data-side="c">－ خارج</button></div>');
 }
 
 function kForm(side,e,below){
@@ -5037,7 +5037,7 @@ async function kSave(){
   var id=modal&&modal.id,old=id?S.ke.find(function(x){return x.id===id}):null;
   var tp=S.kp.find(function(x){return x.id===(old?old.page:cur.id)});if(tp&&tp.locked)return toast("الصفحة دي مقفولة 🔒");
   var data={page:old?old.page:cur.id,side:side,amount:amt,desc:desc,date:date,at:old?(old.at||Date.now()):Date.now()};if(old&&old.copied)data.copied=1;var aft=old?old.after:(modal&&modal.after);if(aft){var an=S.ke.find(function(x){return x.id===aft});if(an&&an.page===data.page)data.after=aft}
-  kSave.busy=true;var ok=await kPut("kentries",id||kRid(),data);kSave.busy=false;
+  kSave.busy=true;var ok=await kStep(unEntL(old,data),function(){return kPut("kentries",id||kRid(),data)});kSave.busy=false;
   if(ok){closeSheet();toast(old?"اتعدّلت ✔":"اتسجّلت ✔")}
 }
 function kCapForm(){
@@ -5052,9 +5052,9 @@ async function kCapSave(){
   var c=parseNum(val("kcapv")),f=parseNum(val("kcustv"));
   if(c<0||f<0)return toast("اكتب الأرقام صح");
   if(f>c)return toast("العهدة أكبر من رأس المال");
-  var BO=kBookObj();
-  if(BO){var L=S.kbooks.map(function(x){return x.id===BO.id?Object.assign({},x,{capital:c,custody:f}):x});if(await kSaveBooks(L)){closeSheet();toast("اتحفظ ✔");render()}return}
-  var p="ksettings/main";try{await db.doc(p).set(await toStore(p,{capital:c,custody:f,at:Date.now()}));closeSheet();toast("اتحفظ ✔")}catch(e){if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني")}
+  var BO=kBookObj(),KO=BO||S.kcap||{},capL="تعديل رأس المال: كان "+fmt(KO.capital)+" (عهدة "+fmt(KO.custody)+") وبقى "+fmt(c)+" (عهدة "+fmt(f)+")";
+  if(BO){var L=S.kbooks.map(function(x){return x.id===BO.id?Object.assign({},x,{capital:c,custody:f}):x});if(await kStep(capL,function(){return kSaveBooks(L)})){closeSheet();toast("اتحفظ ✔");render()}return}
+  var p="ksettings/main",un=null;try{await kStep(capL,async function(){un=unRec(p,{capital:c,custody:f});await db.doc(p).set(await toStore(p,{capital:c,custody:f,at:Date.now()}))});closeSheet();toast("اتحفظ ✔")}catch(e){if(un)un();if(!e||e.code!=="expired")toast("تعذر الحفظ، جرّب تاني")}
 }
 function kPages(){
   var P=kPagesSorted(),cur=kCurPage();
@@ -5086,27 +5086,27 @@ async function kBookSave(){
   var id=modal&&modal.id,L;
   if(id)L=S.kbooks.map(function(x){return x.id===id?Object.assign({},x,{name:n}):x});
   else{id="b"+kRid();L=S.kbooks.concat([{id:id,name:n,capital:0,custody:0,at:Date.now()}])}
-  if(await kSaveBooks(L)){closeSheet();toast("اتحفظ ✔");kSetBook(id)}
+  if(await kStep((modal&&modal.id?"تعديل اسم مستثمر: ":"إضافة مستثمر: ")+n,function(){return kSaveBooks(L)})){closeSheet();toast("اتحفظ ✔");kSetBook(id)}
 }
 function kBookDel(){
   var id=modal&&modal.id,b=S.kbooks.find(function(x){return x.id===id});if(!b)return;
   var pg=S.kp.filter(function(p){return p.book===id}),ids={};pg.forEach(function(p){ids[p.id]=1});
   var en=S.ke.filter(function(e){return ids[e.page]});
-  confirmBox("حذف <b>"+esc(b.name)+"</b> وكشكوله كله ("+fmt(pg.length)+" صفحة، "+fmt(en.length)+" حركة)؟ مش هينفع ترجع.",async function(){
+  confirmBox("حذف <b>"+esc(b.name)+"</b> وكشكوله كله ("+fmt(pg.length)+" صفحة، "+fmt(en.length)+" حركة)؟ ولو غلطة، زرار ↩️ رجوع يرجّعه.",function(){return kStep("حذف المستثمر "+b.name+" وكشكوله",async function(){
     for(var q=0;q<en.length;q++)await kDel("kentries",en[q].id);
     for(var w=0;w<pg.length;w++)await kDel("kpages",pg[w].id);
-    if(await kSaveBooks(S.kbooks.filter(function(x){return x.id!==id}))){closeSheet();toast("اتحذف");kSetBook("")}});
+    if(await kSaveBooks(S.kbooks.filter(function(x){return x.id!==id}))){closeSheet();toast("اتحذف");kSetBook("")}})});
 }
 /* مسح صفحة (مثلاً اتفتحت بالغلط): بتتمسح هي وبنودها، ولو كانت آخر صفحة والصفحة اللي قبلها اتقفلت بسببها بترجع مفتوحة */
 function kDelPage(pd){
   var pg=S.kp.find(function(x){return x.id===pd});if(!pg)return;
   var P=kPagesSorted(pg.book||""),i=P.indexOf(pg),prev=i>0?P[i-1]:null,isLast=i===P.length-1,ents=S.ke.filter(function(x){return x.page===pd});
   var reopen=isLast&&prev&&prev.locked;
-  confirmBox("مسح <b>صفحة "+fmt(pg.no)+"</b> وكل اللي فيها ("+fmt(ents.length)+" بند)؟ مش هينفع ترجع."+(reopen?"<br>و<b>صفحة "+fmt(prev.no)+"</b> هترجع مفتوحة تكمّل فيها عادي.":""),async function(){
+  confirmBox("مسح <b>صفحة "+fmt(pg.no)+"</b> وكل اللي فيها ("+fmt(ents.length)+" بند)؟ ولو غلطة، زرار ↩️ رجوع يرجّعها."+(reopen?"<br>و<b>صفحة "+fmt(prev.no)+"</b> هترجع مفتوحة تكمّل فيها عادي.":""),function(){return kStep("مسح صفحة "+fmt(pg.no)+" ("+fmt(ents.length)+" بند)",async function(){
     await Promise.all(ents.map(function(e){return kDel("kentries",e.id)}));
     if(!(await kDel("kpages",pd)))return;
     if(reopen){var d=Object.assign({},prev);delete d.id;d.locked=false;delete d.lockedAt;await kPut("kpages",prev.id,d)}
-    if(S.kcur===pd)S.kcur=null;closeSheet();toast("اتمسحت الصفحة");render();window.scrollTo(0,0)});
+    if(S.kcur===pd)S.kcur=null;closeSheet();toast("اتمسحت الصفحة");render();window.scrollTo(0,0)})});
 }
 /* تحويل صفحة قديمة (carry/copy) للطريقة الجديدة: بنود الصفحة اللي قبلها تتنسخ فيها بنود حقيقية، والقديمة تتقفل */
 async function kConvert(pg){
@@ -5136,6 +5136,7 @@ function kNewPage(){
       S.kcur=id;closeSheet();toast("صفحة "+fmt(no)+" ✔");render();window.scrollTo(0,0);
     }finally{kNewPage.busy=false}
   };
+  var go0=go;go=function(){if(kNewPage.busy)return;return kStep("فتح صفحة جديدة رقم "+fmt(no),go0)};
   if(!P.length)return go();
   var T=kTot(last.id),n=kRows(last.id);n=n.D.length+n.C.length;
   confirmBox("هتبدأ <b>صفحة "+fmt(no)+"</b> جديدة.<br>كل بنود <b>صفحة "+fmt(last.no)+"</b> ("+fmt(n)+" بند) هتتنسخ فيها، وتكمّل شغلك تحتها وتعدّل فيها براحتك.<br>و<b>صفحة "+fmt(last.no)+"</b> هتتقفل 🔒 — تقدر تفتحها وتتفرج عليها بس، مش هتتعدّل.",go);
@@ -5207,7 +5208,7 @@ function kcRender(){
       '</div>'}).join(""):'<div class="empty">'+(all.length?"مفيش عربيات هنا":"لسه مفيش عربيات · دوس «عربية جديدة» تحت وسجّل أول عربية")+'</div>';
   var tot='';/* إجمالي الأرباح اتشال من فوق (كل العملاء) */
   if(all.length)head+='<button class="kcbtn" data-k="kcprice"><span class="ic">🏷️</span><span><b>تسعير</b><span class="sub">دوّر على عربية باسمها · دخلت بكام وخرجت بكام</span></span><span class="go">‹</span></button>';
-  app.innerHTML=head+bar+tot+chips+list+'<div style="height:90px"></div><div class="kcfab"><button data-k="kcnew">＋ عربية جديدة</button></div>';
+  app.innerHTML=head+bar+tot+chips+list+'<div style="height:90px"></div><div class="kcfab k2"><button data-k="kcnew">＋ عربية جديدة</button>'+unBtn()+'</div>';
 }
 
 function kcExpRow(e){e=e||{};return '<div class="kcx"><input class="kced" autocomplete="off" placeholder="البيان (سمكرة، توكيل، عمولة…)" value="'+esc(e.d||"")+'"><input class="kcea" data-money="1" inputmode="numeric" autocomplete="off" placeholder="المبلغ" value="'+(e.a?esc(fmtIn(e.a)):"")+'"><button type="button" class="del" data-k="kcrm" aria-label="مسح">✕</button></div>'}
@@ -5269,7 +5270,7 @@ async function kcSave(){
   delete c.badB;delete c.badS;
   var id=modal&&modal.id,old=id?S.kc.find(function(q){return q.id===id}):null;
   c.at=old?(old.at||Date.now()):Date.now();c.upd=Date.now();
-  kcSave.busy=true;var ok=await kPut("kcars",id||kRid(),c);kcSave.busy=false;
+  kcSave.busy=true;var ok=await kStep((old?(!(+old.sell>0)&&c.sell>0?"بيع ":"تعديل "):"إضافة ")+"عربية: "+c.name+(old&&+old.buy!==+c.buy?" · الشراء كان "+fmt(old.buy)+" وبقى "+fmt(c.buy):"")+(old&&(+old.sell||0)!==(+c.sell||0)?" · البيع كان "+fmt(old.sell)+" وبقى "+fmt(c.sell):""),function(){return kPut("kcars",id||kRid(),c)});kcSave.busy=false;
   if(ok){closeSheet();toast(old?"اتعدّلت ✔":"اتسجّلت ✔");if(!old&&S.kcf==="sold"&&!c.sell)S.kcf="all";render()}
 }
 function kcView(id){
@@ -5312,7 +5313,7 @@ document.addEventListener("click",function(ev){
   else if(k==="kcrm"){var r=t.closest(".kcx,.kcq");if(r)r.remove();kcPv()}
   else if(k==="kcsave")kcSave();
   else if(k==="kcwa"){var cw=S.kc.find(function(q){return q.id===t.dataset.id});if(cw)window.open("https://wa.me/?text="+encodeURIComponent(kcText(cw)),"_blank")}
-  else if(k==="kcdel"){var id=t.dataset.id,cd=S.kc.find(function(q){return q.id===id});confirmBox("حذف <b>"+esc(cd?cd.name:"العربية")+"</b> وتقفيلتها؟ مش هينفع ترجع.",async function(){if(await kDel("kcars",id)){closeSheet();toast("اتحذفت");render()}})}
+  else if(k==="kcdel"){var id=t.dataset.id,cd=S.kc.find(function(q){return q.id===id});confirmBox("حذف <b>"+esc(cd?cd.name:"العربية")+"</b> وتقفيلتها؟ ولو غلطة، زرار ↩️ رجوع يرجّعها.",async function(){if(await kStep("حذف عربية: "+(cd?cd.name:""),function(){return kDel("kcars",id)})){closeSheet();toast("اتحذفت");render()}})}
 });
 
 /* =====================================================================
@@ -5354,7 +5355,7 @@ document.addEventListener("click",async function(ev){
   if(k==="demoexit"){location.reload();return}
   if(k==="logout")confirmBox("تسجيل خروج من الكشكول؟",function(){lsSet("hb_name");lsSet("hb_logo");lsSet("hb_user");keyDel(S.user&&S.user.uid).then(function(){return FBA.auth().signOut()}).then(function(){location.reload()},function(){location.reload()})});
   else if(k==="cap")kCapForm();
-  else if(k==="kconv"){if(!cur||i<1)return;var pv0=P[i-1];confirmBox("كل بنود <b>صفحة "+fmt(pv0.no)+"</b> هتتنسخ في <b>صفحة "+fmt(cur.no)+"</b> فوق البنود اللي فيها، وسطر «الباقي المرحّل» هيتشال.<br>و<b>صفحة "+fmt(pv0.no)+"</b> هتتقفل 🔒 للعرض بس.",function(){closeSheet();kConvert(cur)})}
+  else if(k==="kconv"){if(!cur||i<1)return;var pv0=P[i-1];confirmBox("كل بنود <b>صفحة "+fmt(pv0.no)+"</b> هتتنسخ في <b>صفحة "+fmt(cur.no)+"</b> فوق البنود اللي فيها، وسطر «الباقي المرحّل» هيتشال.<br>و<b>صفحة "+fmt(pv0.no)+"</b> هتتقفل 🔒 للعرض بس.",function(){closeSheet();kStep("نسخ بنود صفحة "+fmt(pv0.no)+" في صفحة "+fmt(cur.no),function(){return kConvert(cur)})})}
   else if(k==="kbsel")kSetBook(t.dataset.id);
   else if(k==="kbadd")kBookForm(null);
   else if(k==="kbedit"){var bo=kBookObj();if(bo)kBookForm(bo)}
@@ -5369,17 +5370,140 @@ document.addEventListener("click",async function(ev){
   else if(k==="side"){var h=$("#sheet [name='kside']");if(h)h.value=t.dataset.side;document.querySelectorAll("#sheet [data-k='side']").forEach(function(b){b.classList.toggle("on",b===t)})}
   else if(k==="save")kSave();
   else if(k==="carryinfo"){var pv=S.kp.find(function(x){return x.id===t.dataset.from});confirmBox("ده باقي <b>صفحة "+fmt(pv?pv.no:"")+"</b> مترحّل أوتوماتيك.<br><span class='sub'>عشان تغيّره عدّل البنود في الصفحة اللي قبلها، والرقم هنا هيتظبط لوحده. تروح لها؟</span>",function(){if(pv){S.kcur=pv.id;closeSheet();render();window.scrollTo(0,0)}})}
-  else if(k==="del"){var id=t.dataset.id;confirmBox("حذف الحركة دي؟",async function(){if(await kDel("kentries",id)){closeSheet();toast("اتحذفت")}})}
+  else if(k==="del"){var id=t.dataset.id;var de=S.ke.find(function(x){return x.id===id});confirmBox("حذف الحركة دي؟",async function(){if(await kStep("حذف "+(de?(de.side==="d"?"داخل ":"خارج ")+unE(de):"حركة"),function(){return kDel("kentries",id)})){closeSheet();toast("اتحذفت")}})}
   else if(k==="prev"){if(i>0){S.kcur=P[i-1].id;render();window.scrollTo(0,0)}}
   else if(k==="next"){if(i>=0&&i<P.length-1){S.kcur=P[i+1].id;render();window.scrollTo(0,0)}}
   else if(k==="golast"){S.kcur=null;render();window.scrollTo(0,0)}
   else if(k==="pages")kPages();
   else if(k==="open"){if(ev.target.closest("[data-k='pedit']"))return;S.kcur=t.dataset.id;closeSheet();render();window.scrollTo(0,0)}
   else if(k==="pedit"){ev.stopPropagation();kPageEdit(t.dataset.id)}
-  else if(k==="psave"){var pid=modal&&modal.id,p=S.kp.find(function(x){return x.id===pid});if(!p)return;var d=Object.assign({},p);delete d.id;d.title=val("ktitle").trim();d.date=val("kpdate")||d.date||todayStr();var md=$("#sheet [name='kpmode']");if(md){d.copy=md.value==="copy";d.carry=md.value==="carry"}if(await kPut("kpages",pid,d)){closeSheet();toast("اتحفظت ✔")}}
+  else if(k==="psave"){var pid=modal&&modal.id,p=S.kp.find(function(x){return x.id===pid});if(!p)return;var d=Object.assign({},p);delete d.id;d.title=val("ktitle").trim();d.date=val("kpdate")||d.date||todayStr();var md=$("#sheet [name='kpmode']");if(md){d.copy=md.value==="copy";d.carry=md.value==="carry"}if(await kStep("تعديل بيانات صفحة "+fmt(p.no),function(){return kPut("kpages",pid,d)})){closeSheet();toast("اتحفظت ✔")}}
   else if(k==="pdel")kDelPage(t.dataset.id);
 });
 document.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&modal&&modal.type==="kform"&&ev.target&&ev.target.name!=="kdate"){ev.preventDefault();kSave()}else if(ev.key==="Enter"&&modal&&modal.type==="kbook"){ev.preventDefault();kBookSave()}});
+
+/* =====================================================================
+   ↩️ رجوع خطوة (كل عملاء الكشكول)
+   - كل عملية بتتسجّل كخطوة واحدة: كل مستند اتغيّر فيها كان إيه (b) وبقى إيه (a)
+   - الرجوع بيكتب القديم مكانه مرة واحدة، وقبلها بيتأكد إن محدش عدّل نفس الحاجة من جهاز تاني
+   - آخر 30 خطوة محفوظين على الجهاز ده بس، متشفرين بنفس مفتاح البيانات
+   ===================================================================== */
+var UN={u:[],r:[],busy:false,bad:null,loaded:false},kJ=null,UN_MAX=30;
+var UN_COLL={kpages:"kp",kentries:"ke",kcars:"kc"};
+function unCanon(o,skip){return JSON.stringify(o===undefined?null:o,function(k,v){if(skip&&k===skip)return undefined;if(v&&typeof v==="object"&&!Array.isArray(v)){var r={};Object.keys(v).sort().forEach(function(x){r[x]=v[x]});return r}return v})}
+function unCopy(o){return o==null?null:JSON.parse(JSON.stringify(o))}
+/* الحالة الحالية لأي مستند زي ما هي ظاهرة في البرنامج (null = مش موجود) */
+function unNow(p){
+  if(p==="ksettings/books")return {list:unCopy(S.kbooks)||[]};
+  if(p==="ksettings/main"){var m=unCopy(S.kcap)||{};delete m.at;return m}
+  var a=p.split("/"),x=(S[UN_COLL[a[0]]]||[]).find(function(q){return q.id===a[1]});if(!x)return null;
+  x=unCopy(x);delete x.id;return x;
+}
+async function kStep(label,fn){
+  var j={l:label,at:Date.now(),v:{b:kBook(),c:S.kcur,w:S.kview||""},ops:[]};kJ=j;
+  try{return await fn()}finally{if(kJ===j)kJ=null;j.end=1;unSave()}
+}
+/* بتتنده قبل كل حفظ أو حذف، وبترجّع دالة تلغي التسجيل لو الحفظ فشل */
+function unRec(p,after){
+  var b=unNow(p),a=unCopy(after);if(a&&p.indexOf("ksettings/")===0)delete a.at;
+  if(unCanon(a,"upd")===unCanon(b,"upd"))return function(){};
+  var j=kJ||{l:"تعديل",at:Date.now(),v:{b:kBook(),c:S.kcur,w:S.kview||""},ops:[],end:1},op={p:p,b:b,a:a};
+  j.ops.push(op);
+  if(UN.u.indexOf(j)<0){UN.u.push(j);if(UN.u.length>UN_MAX)UN.u.shift();UN.r=[];UN.bad=null}
+  unSave();
+  return function(){j.ops=j.ops.filter(function(x){return x!==op});if(!j.ops.length)UN.u=UN.u.filter(function(x){return x!==j});unSave()};
+}
+function unKey(){return "k_undo_"+(S.user&&S.user.uid||"")}
+function unSave(){clearTimeout(unSave.t);unSave.t=setTimeout(unStore,150)}
+async function unStore(){
+  if(DEMO||!UN.loaded||!ENC.on||!S.user)return;
+  try{
+    var u=UN.u.slice(),r=UN.r.slice(),s=JSON.stringify({u:u,r:r});
+    while(s.length>900000&&(u.length||r.length)){if(u.length)u.shift();else r.shift();s=JSON.stringify({u:u,r:r})}
+    lsSet(unKey(),JSON.stringify(await encObj({s:s})));
+  }catch(e){}
+}
+async function unLoad(){
+  if(UN.loaded||UN.loading||DEMO||!S.user||!allLoaded())return;UN.loading=true;
+  try{var t=lsGet(unKey());if(t&&ENC.on){var o=JSON.parse((await decObj(JSON.parse(t))).s);
+    if(!UN.u.length)UN.r=o.r||[];UN.u=(o.u||[]).concat(UN.u).slice(-UN_MAX)}}catch(e){}
+  UN.loaded=true;unSave();render();
+}
+/* هل ينفع نرجّع الخطوة؟ T = [{p, from: المفروض يكون دلوقتي, to: هيبقى}] */
+function unClash(T){
+  var by={};T.forEach(function(t){by[t.p]=t});
+  function page(id){return S.kp.find(function(x){return x.id===id})}
+  return T.some(function(t){
+    if(unCanon(unNow(t.p))!==unCanon(t.from))return true;
+    var a=t.p.split("/");
+    if(a[0]==="kpages"&&!t.to)return S.ke.some(function(e){return e.page===a[1]&&!by["kentries/"+e.id]});
+    if(a[0]==="kentries"){var pid=(t.to||t.from).page;if(by["kpages/"+pid])return false;var pg=page(pid);return !pg||!!pg.locked}
+    if(t.p==="ksettings/books"){var keep={};t.to.list.forEach(function(x){keep[x.id]=1});
+      return t.from.list.some(function(x){return !keep[x.id]&&S.kp.some(function(g){return g.book===x.id&&!by["kpages/"+g.id]})})}
+    return false;
+  });
+}
+async function unApply(T){
+  if(DEMO){for(var i=0;i<T.length;i++){var r=db.doc(T[i].p);if(T[i].to)await r.set(unCopy(T[i].to));else await r.delete()}return}
+  var W=await Promise.all(T.map(async function(t){if(!t.to)return null;var d=unCopy(t.to);if(t.p.indexOf("ksettings/")===0)d.at=Date.now();return toStore(t.p,d)}));
+  for(var s=0;s<T.length;s+=400){
+    var bt=FS.batch();T.slice(s,s+400).forEach(function(t,q){var ref=db.doc(t.p),d=W[s+q];if(d)bt.set(ref,d);else bt.delete(ref)});
+    /* من غير نت الحفظ بيتسجّل على الجهاز وبيتبعت لما النت يرجع، فمانستناش رد السيرفر */
+    var c=bt.commit();if(navigator.onLine===false)c.catch(function(){});else await Promise.race([c,new Promise(function(ok){setTimeout(ok,6000)})]);
+  }
+}
+async function unGo(redo){
+  if(UN.busy)return;var A=redo?UN.r:UN.u,B=redo?UN.u:UN.r,j=A[A.length-1];
+  if(!j)return toast(redo?"مفيش حاجة ترجّعها":"مفيش خطوات ترجع فيها");
+  if(kJ===j&&Date.now()-j.at<10000)return toast("استنى لحظة، لسه بيحفظ…");
+  UN.busy=true;UN.bad=null;
+  try{
+    var T=j.ops.map(function(o){return redo?{p:o.p,from:o.b,to:o.a}:{p:o.p,from:o.a,to:o.b}}),k=0;
+    while(unClash(T)&&k++<15)await new Promise(function(ok){setTimeout(ok,150)});
+    if(unClash(T)){UN.bad=j;unSheet();return}
+    await unApply(T);
+    A.splice(A.indexOf(j),1);B.push(j);unSave();
+    /* نروح للمكان اللي الخطوة اتعملت فيه عشان يشوف الفرق */
+    S.kview=j.v.w;S.kbook=j.v.b||"";lsSet("k_book",S.kbook||null);S.kcur=j.v.c;
+    if(redo){var np=j.ops.find(function(o){return o.p.indexOf("kpages/")===0&&!o.b});if(np)S.kcur=np.p.split("/")[1]}
+    toast(redo?"الخطوة اتعملت تاني ✔":"رجعت خطوة ✔");
+    refresh();unSheet();
+  }catch(e){if(!e||e.code!=="expired")toast("تعذر الرجوع، جرّب تاني")}
+  finally{UN.busy=false}
+}
+function unAgo(t){var m=Math.floor((Date.now()-t)/60000);if(m<1)return "دلوقتي";if(m<60)return "من "+m+" دقيقة";var d=new Date(t),h=d.getHours();return (m<1440&&new Date().getDate()===d.getDate()?"النهارده":d.getDate()+"/"+(d.getMonth()+1))+" "+(h%12||12)+":"+String(d.getMinutes()).padStart(2,"0")+(h<12?" ص":" م")}
+function unSheet(){
+  modal={type:"kundo"};
+  var L=UN.u.slice().reverse(),R=UN.r.length?UN.r[UN.r.length-1]:null,cur=S.kview==="cars"?null:kCurPage(),T=cur?kTot(cur.id):null,top=$("#sheet").scrollTop;
+  var h=sheetHead("↩️ رجوع خطوة");
+  if(T)h+='<div class="kbar" style="position:static;box-shadow:none"><div><div class="l">الداخل</div><div class="v num">'+fmt(T.d)+'</div></div><div><div class="l">الخارج</div><div class="v num">'+fmt(T.c)+'</div></div><div><div class="l">الباقي دلوقتي</div><div class="v num">'+(T.r<0?"−":"")+fmt(Math.abs(T.r))+'</div></div></div>';
+  if(UN.bad&&(UN.bad===L[0]||UN.bad===R))h+='<div class="banner" style="margin-bottom:10px">⚠️ الخطوة دي اتعدّل فيها بعد كده من جهاز تاني، فمش هينفع نرجّعها من غير ما نلخبط الحساب.<br><button class="btn small" style="margin-top:8px" data-k="unskip">سيبها زي ما هي وكمّل للي قبلها</button></div>';
+  h+=L.length?'<div class="sub" style="margin:0 2px 8px">آخر حاجة عملتها فوق. كل ضغطة بترجّع خطوة واحدة.</div><button class="btn" data-k="unback">↩️ ارجع خطوة</button>':'<div class="empty">'+(R?"رجعت في كل الخطوات المتسجلة":"لسه مفيش خطوات. أي حاجة تسجّلها أو تعدّلها أو تحذفها هتظهر هنا وتقدر ترجع فيها")+'</div>';
+  if(R)h+='<button class="btn sec" style="margin-top:10px" data-k="unredo">↪️ رجّع اللي لغيته: '+esc(R.l)+'</button>';
+  if(L.length)h+='<div class="unl">'+L.map(function(j,i){return '<div class="it'+(i?"":" on")+'"><span class="n">'+(i+1)+'</span><div style="flex:1;min-width:0"><b>'+esc(j.l)+'</b><div class="sub">'+(j.v.w==="cars"?"تقفيل سيارات":unBook(j.v.b))+' · '+unAgo(j.at)+'</div></div></div>'}).join("")+'</div>';
+  openSheet(h);$("#sheet").scrollTop=top;
+}
+function unBook(b){var x=b&&S.kbooks.find(function(q){return q.id===b});return x?"كشكول "+esc(x.name):b?"كشكول مستثمر":"كشكولي"}
+function unBtn(){return '<button class="un'+(UN.u.length||UN.r.length?"":" off")+'" data-k="unopen" aria-label="رجوع خطوة"><span>↩️</span>رجوع</button>'}
+/* وصف البند في قايمة الخطوات */
+function unE(e){return fmt(e.amount)+(e.desc?" «"+e.desc+"»":"")}
+function unEntL(o,n){
+  if(!o)return "تسجيل "+(n.side==="d"?"داخل ":"خارج ")+unE(n);
+  if(o.side!==n.side)return "نقل "+unE(n)+" من "+(o.side==="d"?"الداخل للخارج":"الخارج للداخل");
+  return +o.amount!==+n.amount||(o.desc||"")!==(n.desc||"")?"تعديل: كان "+unE(o)+" وبقى "+unE(n):"تعديل تاريخ "+unE(n);
+}
+(function(){var st=document.createElement("style");st.textContent=
+'.kfab.k3{grid-template-columns:1fr 74px 1fr}.kfab.k1{grid-template-columns:140px;justify-content:center}.kcfab.k2{display:grid;grid-template-columns:1fr 74px;gap:10px}'+
+'.kfab .un,.kcfab .un{width:100%;background:var(--card);color:var(--primary);border:1.5px solid var(--primary);padding:5px 2px;font-size:13px;line-height:1.25;font-family:inherit;border-radius:14px;font-weight:800;cursor:pointer}.un span{display:block;font-size:19px;line-height:1.2}.un.off{opacity:.55}'+
+'.unl{margin-top:14px}.unl .it{display:flex;gap:10px;align-items:flex-start;padding:10px 6px;border-bottom:1px solid var(--line);opacity:.75}.unl .it.on{opacity:1;border:1.5px solid var(--primary);border-radius:12px;background:var(--soft)}.unl .it b{font-size:15px;word-break:break-word}.unl .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--card);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}';
+document.head.appendChild(st)})();
+document.addEventListener("click",function(ev){
+  var t=ev.target.closest("[data-k]");if(!t)return;var k=t.dataset.k;
+  if(k==="unopen"){UN.bad=null;unSheet();$("#sheet").scrollTop=0}
+  else if(k==="unback")unGo(false);
+  else if(k==="unredo")unGo(true);
+  else if(k==="unskip"){var b=UN.bad;UN.bad=null;UN.u=UN.u.filter(function(x){return x!==b});UN.r=UN.r.filter(function(x){return x!==b});unSave();unSheet()}
+});
 
 /* 🤍 رسالة «صلّي على النبي» لأي حد يفتح البرنامج (كل العملاء) */
 (function(){try{
