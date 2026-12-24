@@ -410,7 +410,7 @@ var HL_KIND={withdraw:"سحب من رأس المال",addcap:"زيادة رأس 
 var HL_F={name:"الاسم",buyPrice:"سعر الشراء",buyPaid:"المدفوع وقت الشراء",buyDate:"تاريخ الشراء",buySrc:"دفع الشراء من",sellPrice:"سعر البيع",sellDate:"تاريخ البيع",
   amount:"المبلغ",date:"التاريخ",note:"ملاحظة",type:"النوع",cash:"كاش",insta:"إنستاباي",src:"من",reimbursed:"اترد للعهدة",reimbDate:"تاريخ الرد للعهدة",
   partners:"الشركاء",investors:"المستثمرين",pct:"النسبة",capital:"رأس المال",fund:"العهدة",fundEmp:"مسؤول العهدة",lossDeferred:"سداد الخسارة على مراحل",
-  returns:"المرتجعات",desc:"الوصف",seller:"البايع",buyer:"المشتري",person:"الشخص",kind:"النوع",dname:"اسم العميل",invDebt:"دين المستثمر",tradeIn:"عربية البدل",sellerPaid:"اتدفع للبايع",sName:"اسم البايع",sPhone:"تليفون البايع",bName:"اسم المشتري",bPhone:"تليفون المشتري"};
+  returns:"المرتجعات",desc:"الوصف",seller:"البايع",buyer:"المشتري",person:"الشخص",kind:"النوع",dname:"اسم العميل",invDebt:"دين المستثمر",full:"الفلوس كلها من مستثمر",tradeIn:"عربية البدل",sellerPaid:"اتدفع للبايع",sName:"اسم البايع",sPhone:"تليفون البايع",bName:"اسم المشتري",bPhone:"تليفون المشتري"};
 function hlRand(n){var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=crypto.getRandomValues(new Uint8Array(n)),s="";for(var i=0;i<n;i++)s+=a[r[i]&31];return s}
 function hlLs(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
 function hlDevType(){var u=navigator.userAgent||"";return /iPhone|iPod/.test(u)?"آيفون":/iPad/.test(u)?"آيباد":/Android/.test(u)?"أندرويد":/Macintosh/.test(u)?"ماك":/Windows/.test(u)?"ويندوز":"جهاز"}
@@ -597,8 +597,8 @@ function tileTap(k){
     h+=tsec("كسبت كام");
     var SK=stakesCalc(),skc=SK.filter(function(x){return x.closed}),sko=SK.filter(function(x){return !x.closed});
     h+=tkv("🚗 أرباح عربيات المعرض",m(T.profitEx-T.forfT-T.stakeP,"good"),null,'نصيبك من <span class="num">'+T.soldN+'</span> عربية اتباعت'+(T.soldN?" · نسبة الربح "+pctB(soldPct(T)):"")+(carsNet(T)!==T.profit?"<br>الصافي كله "+m(carsNet(T)):"")+(T.lossDef>0.5?"<br>من غير العربيات اللي خسارتها على مراحل":""));
-    if(skc.length||sko.length){var skIn=0;skc.forEach(function(x){skIn+=x.invAmt>0.5?x.myIn:x.paidIn});
-      h+=tkv("🤝 عربيات دخلت فيها مع حد",m(T.stakeP,T.stakeP<0?"bad":"good"),null,'<span class="num">'+skc.length+'</span> عربية اتقفلت'+(skIn>0?" · نسبة الربح "+pctB(T.stakeP/skIn):"")+(sko.length?'<br>لسه شغالة <span class="num">'+sko.length+'</span> · فلوسك فيها '+m(T.stakeOut):""));}
+    if(skc.length||sko.length){var skIn=0;skc.forEach(function(x){if(!x.full)skIn+=x.invAmt>0.5?x.myIn:x.paidIn});
+      h+=tkv("🤝 عربيات دخلت فيها مع حد",m(T.stakeP,T.stakeP<0?"bad":"good"),null,'<span class="num">'+skc.length+'</span> عربية اتقفلت'+(skIn>0?" · نسبة الربح "+pctB(skc.reduce(function(a,x){return a+(x.full?0:x.result)},0)/skIn):"")+(sko.length?'<br>لسه شغالة <span class="num">'+sko.length+'</span> · الفلوس اللي فيها '+m(T.stakeOut):""));}
     if(T.forfT>0.5)h+=tkv("🔖 عرابين اتصادرت",m(T.forfT,"good"));
     h+=tkv("🤝 عمولات خارجية",m(T.extTot,"good"),null,'<span class="num">'+S.ext.length+'</span> عمولة');
     h+=ttot("إجمالي اللي كسبته",m(earned,earned<0?"bad":"good"));
@@ -1036,7 +1036,7 @@ function lsigned(x,lm){
 function skmapOf(){var m={};S.ledger.forEach(function(x){if(x.kind==="stake")m[x.id]=x});return m}
 function stakesCalc(){
   var m={},list=[];
-  S.ledger.forEach(function(x){if(x.kind==="stake"){m[x.id]={id:x.id,src0:x.src,insta0:x.insta,person:x.person||"",car:x.car||"",amount:+x.amount||0,prof:+x.prof||0,date:x.date,src:x.src,insta:x.insta,note:x.note||"",closed:!!x.closed,closeDate:x.closeDate||"",createdAt:x.createdAt||0,ret:0,rets:[],invs0:x.invs||[]};list.push(m[x.id])}});
+  S.ledger.forEach(function(x){if(x.kind==="stake"){m[x.id]={id:x.id,src0:x.src,insta0:x.insta,person:x.person||"",car:x.car||"",amount:+x.amount||0,prof:+x.prof||0,date:x.date,src:x.src,insta:x.insta,note:x.note||"",closed:!!x.closed,closeDate:x.closeDate||"",createdAt:x.createdAt||0,ret:0,rets:[],full:!!x.full&&(x.invs||[]).length===1,invs0:x.invs||[]};list.push(m[x.id])}});
   S.ledger.forEach(function(x){if(x.kind==="stkret"&&m[x.stakeId]){m[x.stakeId].ret+=+x.amount||0;m[x.stakeId].rets.push(x)}});
   S.ledger.forEach(function(x){if(x.kind==="stkexp"&&m[x.stakeId]){var q=m[x.stakeId];q.exp=(q.exp||0)+(+x.amount||0);(q.exps=q.exps||[]).push(x)}});
   S.ledger.forEach(function(x){if(x.kind==="stkpay"&&m[x.stakeId]){var q=m[x.stakeId];q.later=(q.later||0)+(+x.amount||0);(q.pays=q.pays||[]).push(x)}});
@@ -1046,14 +1046,15 @@ function stakesCalc(){
     k.paidIn=k.amount+k.exp;k.expect=k.paidIn+k.prof;k.left=k.closed?0:k.paidIn-k.ret;k.result=k.closed?k.ret-k.paidIn:null;k.due=Math.max(0,k.expect-k.ret);
     k.rets.sort(function(a,b){return (b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0)});
     /* فلوس مستثمرين جوه حصتك: نصيبهم من الربح/الخسارة بيتخصم من نتيجتك */
-    var ia=0,ish=0;k.invs=(k.invs0||[]).map(function(v){var a=+v.amount||0;ia+=a;return {iid:v.iid,name:v.name||"",amount:a,mode:v.mode==="pct"?"pct":"money",pct:+v.pct||0}});
+    var ia=0,ish=0;k.invs=(k.invs0||[]).map(function(v){var a=k.full?k.amount:+v.amount||0;ia+=a;return {iid:v.iid,name:v.name||"",amount:a,mode:v.mode==="pct"?"pct":"money",pct:+v.pct||0}});
     k.invs.forEach(function(v){v.share=v.mode==="pct"?v.pct/100:(k.amount>0?v.amount/k.amount:0);ish+=v.share;v.expProf=k.prof*v.share});
     k.invAmt=ia;k.invSh=ish;k.myIn=Math.max(0,k.paidIn-ia);k.myProf=k.prof-k.prof*ish;k.totRes=k.result;
     if(k.closed){var ip=0;k.invs.forEach(function(v){v.profit=k.totRes*v.share;ip+=v.profit});k.result=k.totRes-ip}});
   return list.sort(function(a,b){return (a.closed-b.closed)||(b.date||"").localeCompare(a.date||"")||(b.createdAt||0)-(a.createdAt||0)});
 }
 /* نسبة الربح في عربية داخل فيها مع حد = ربحك ÷ كل اللي طلع منك (المبلغ + المصاريف اللي دفعتها) */
-function stakePct(k){var b=k.invAmt>0.5?k.myIn:k.paidIn,p=k.closed?k.result:(k.invAmt>0.5?k.myProf:k.prof);return b>0?p/b:0}
+/* لو الفلوس كلها من مستثمر: النسبة بتتحسب من فلوس العربية نفسها لأن مفيش فلوس ليك فيها */
+function stakePct(k){var b=k.invAmt>0.5&&!k.full?k.myIn:k.paidIn,p=k.closed?k.result:(k.invAmt>0.5?k.myProf:k.prof);return b>0?p/b:0}
 function skInvAvail(o,kid){var a=o.free;if(kid){var k=stakesCalc().find(function(x){return x.id===kid});if(k&&!k.closed)k.invs.forEach(function(v){if(v.iid===o.id)a+=v.amount})}return a}
 function skInvRow(v,kid){var L=calc().inv.list,sel=v?v.iid:(L[0]?L[0].id:""),md=v?v.mode:"money";
   var opts=L.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===sel?" selected":"")+'>'+esc(o.name)+' (متاح '+fmt(skInvAvail(o,kid))+')</option>'}).join("");
@@ -1062,11 +1063,35 @@ function skInvRow(v,kid){var L=calc().inv.list,sel=v?v.iid:(L[0]?L[0].id:""),md=
     '<input class="sia" data-money="1" inputmode="numeric" autocomplete="off" placeholder="المبلغ من فلوسه" value="'+(v&&v.amount?esc(fmtIn(v.amount)):"")+'">'+
     '<input class="sip" inputmode="decimal" autocomplete="off" placeholder="نسبته %" value="'+(v&&v.mode==="pct"?esc(v.pct):"")+'"'+(md==="pct"?"":" disabled")+'>'+
     '<select class="sim"><option value="money"'+(md==="money"?" selected":"")+'>نصيبه حسب فلوسه من حصتك</option><option value="pct"'+(md==="pct"?" selected":"")+'>نسبة اتفقت عليها من ربح العربية</option></select></div>'}
-function skInvBox(list,kid){var L=calc().inv.list;if(!L.length&&!(list||[]).length)return "";
-  return '<div class="fld"><span>💼 جزء من الفلوس دي من مستثمر؟ (اختياري)</span><div id="silist" data-kid="'+esc(kid||"")+'">'+(list||[]).map(function(v){return skInvRow(v,kid)}).join("")+'</div>'+
+function skInvBox(list,kid,full){list=list||[];var L=calc().inv.list;if(!L.length&&!list.length)return "";
+  var w=full?"full":list.length?"part":"me",fv=full?list[0]:null,fi=fv?fv.iid:(L[0]?L[0].id:""),fo=L.find(function(o){return o.id===fi}),fp=fv?(fv.mode==="pct"?fv.pct:100):(fo&&fo.pct!=null?fo.pct:"");
+  var opts=L.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===fi?" selected":"")+'>'+esc(o.name)+' (متاح '+fmt(skInvAvail(o,kid))+')</option>'}).join("");
+  if(fv&&!fo)opts='<option value="'+esc(fv.iid)+'" selected>'+esc(fv.name||"مستثمر محذوف")+'</option>'+opts;
+  function sh(x){return w===x?"":' style="display:none"'}
+  return '<div class="fld"><span>💼 الفلوس دي من مين؟</span><input type="hidden" name="skwho" value="'+w+'"><div class="seg" id="skseg" style="margin-bottom:10px;grid-template-columns:repeat(3,1fr);font-size:13px">'+
+    [["me","من فلوسي"],["part","جزء من مستثمر"],["full","كلها من مستثمر"]].map(function(x){return '<button type="button" data-act="skwho" data-k="'+x[0]+'" class="'+(w===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div>'+
+    '<div id="skpart"'+sh("part")+'><div id="silist" data-kid="'+esc(kid||"")+'">'+(full?[]:list).map(function(v){return skInvRow(v,kid)}).join("")+'</div>'+
     '<button class="btn sec small" style="margin-top:4px" data-act="addsi">+ إضافة مستثمر</button>'+
-    '<div class="sub" style="margin-top:8px">اكتب فوق إجمالي اللي دفعته (فلوسك + فلوس المستثمر)، وهنا قد إيه منه من فلوس المستثمر. المبلغ بيتخصم من كاش المستثمر، ولما الحساب يتقفل فلوسه ونصيبه من الربح أو الخسارة بيرجعوا لرصيده، والباقي ليك.</div></div>'}
-function readSkInvs(total,kid,closed){var rows=document.querySelectorAll("#sheet .sirow"),out=[],bad=null,L=calc().inv.list,used={},sum=0,sh=0;
+    '<div class="sub" style="margin-top:8px">اكتب فوق إجمالي اللي دفعته (فلوسك + فلوس المستثمر)، وهنا قد إيه منه من فلوس المستثمر. المبلغ بيتخصم من كاش المستثمر، ولما الحساب يتقفل فلوسه ونصيبه من الربح أو الخسارة بيرجعوا لرصيده، والباقي ليك.</div></div>'+
+    '<div id="skfull"'+sh("full")+'><div class="two">'+fld("المستثمر",'<select name="skfi">'+opts+'</select>')+fld("نصيبه من الربح %",'<input name="skfp" inputmode="decimal" autocomplete="off" placeholder="مثال: 50" value="'+esc(fp)+'">')+'</div>'+
+    '<div class="preview" id="skfpv" style="display:block"></div>'+
+    '<div class="sub" style="margin-top:8px">المبلغ اللي كتبته فوق كله هيتخصم من كاش المستثمر، وانت مش داخل بفلوس. باقي نسبة الربح ليك، والخسارة لو حصلت بتتقسم بنفس النسبة. لو مش هتشيل خسارة ولا هتاخد ربح اكتب 100.</div></div></div>'}
+function skWho(k){var h=$("#sheet [name='skwho']");if(!h)return;h.value=k;document.querySelectorAll("#skseg button").forEach(function(b){b.classList.toggle("on",b.dataset.k===k)});
+  $("#skpart").style.display=k==="part"?"":"none";$("#skfull").style.display=k==="full"?"":"none";
+  var sl=$("#silist");if(k==="part"&&!sl.children.length)sl.insertAdjacentHTML("beforeend",skInvRow(null,sl.dataset.kid||""));skFullPv()}
+/* معاينة: الفلوس كلها من المستثمر */
+function skFullPv(){var el=$("#skfpv");if(!el||val("skwho")!=="full")return;var kid=$("#silist").dataset.kid,k=kid?stakesCalc().find(function(x){return x.id===kid}):null,
+  o=calc().inv.list.find(function(x){return x.id===val("skfi")}),t=payVal().amount+(k?k.later:0),pr=parseNum(val("prof")),pt=val("skfp").trim(),p=parseNum(pt),av=o?skInvAvail(o,kid):0,nm=esc(o?o.name:"المستثمر");
+  el.innerHTML='من فلوس '+nm+': <b>'+m(t)+'</b> · منك: <b>'+m(0)+'</b>'+(o&&!(k&&k.closed)?'<br>'+(t>av+0.5?'<b class="bad">كاش '+nm+' المتاح '+fmt(av)+' بس</b>':'هيفضل من كاشه: <b>'+m(av-t)+'</b>'):'')+
+    (pt===""?'<br><span class="sub">اكتب نصيبه من الربح</span>':p<0||p>100?'<br><b class="bad">النسبة لازم تكون من ٠ لـ ١٠٠</b>':pr>0?'<br>من الربح المتفق: '+nm+' <b>'+m(pr*p/100)+'</b> · انت <b class="good">'+m(pr-pr*p/100)+'</b>':'<br>الربح: '+nm+' <b>'+pct(p/100)+'</b> · انت <b>'+pct(1-p/100)+'</b>')}
+function readSkInvs(total,kid,closed){var who=val("skwho");
+  if(who==="me")return {list:[],full:false};
+  if(who==="full"){var fid=val("skfi"),fo=calc().inv.list.find(function(x){return x.id===fid}),fpt=val("skfp").trim(),fp=parseNum(fpt);
+    if(!fid)return {error:"اختار المستثمر"};if(fpt==="")return {error:"اكتب نصيب المستثمر من الربح"};if(fp<0||fp>100)return {error:"النسبة لازم تكون من ٠ لـ ١٠٠"};
+    if(fo&&!closed){var fav=skInvAvail(fo,kid);if(total>fav+0.5)return {error:"كاش "+fo.name+" المتاح "+fmt(fav)+" بس"}}
+    var fn=fo||S.inv.find(function(x){return x.id===fid});if(!fn){var fk=stakesCalc().find(function(x){return x.id===kid});fn=fk&&fk.invs[0]}
+    return {list:[{iid:fid,name:fn?fn.name:"",amount:total,mode:"pct",pct:fp}],full:true}}
+  var rows=document.querySelectorAll("#sheet .sirow"),out=[],bad=null,L=calc().inv.list,used={},sum=0,sh=0;
   rows.forEach(function(r){if(bad)return;var iid=r.querySelector(".siv").value,a=parseNum(r.querySelector(".sia").value),md=r.querySelector(".sim").value==="pct"?"pct":"money",pt=r.querySelector(".sip").value.trim();
     if(!iid&&!a)return;var o=L.find(function(x){return x.id===iid}),nm=o?o.name:"المستثمر";
     if(!iid){bad="اختار المستثمر";return}if(used[iid]){bad=nm+" متكرر";return}used[iid]=1;
@@ -1076,9 +1101,10 @@ function readSkInvs(total,kid,closed){var rows=document.querySelectorAll("#sheet
     if(o&&!closed){var av=skInvAvail(o,kid);if(a>av+0.5){bad="كاش "+nm+" المتاح "+fmt(av)+" بس";return}}
     sum+=a;out.push(rec)});
   if(bad)return {error:bad};if(sum>total+0.5)return {error:"فلوس المستثمرين ("+fmt(sum)+") أكتر من اللي دفعته ("+fmt(total)+")"};if(sh>1.0001)return {error:"نصيب المستثمرين أكتر من ١٠٠٪ من الربح"};
-  return {list:out}}
+  if(who==="part"&&!out.length)return {error:"اكتب جزء المستثمر، أو اختار «من فلوسي»"};
+  return {list:out,full:false}}
 function stakeRow(k){
-  return '<div class="item car" data-act="stake" data-id="'+k.id+'" style="cursor:pointer"><div style="flex:1"><div class="t">🚗 '+esc(k.car||"عربية")+' · مع '+esc(k.person||"؟")+'</div><div class="d">'+(k.share>k.amount+0.5?'حصتك '+fmt(k.share)+' · دفعت '+fmt(k.amount)+' · <b class="bad">باقي عليك '+fmt(k.share-k.amount)+'</b>':'دخلت بـ '+fmt(k.amount))+(k.invAmt>0.5?' · منها مستثمر '+fmt(k.invAmt):'')+(k.exp>0.5?' · مصاريف دفعتها '+fmt(k.exp):'')+(k.prof>0.5?' · الربح المتفق '+fmt(k.prof)+(k.closed?'':' ('+pctB(stakePct(k))+')'):'')+' · '+fdate(k.date)+(!k.closed&&k.ret>0.5?' · رجعلك '+fmt(k.ret):'')+'</div></div>'+
+  return '<div class="item car" data-act="stake" data-id="'+k.id+'" style="cursor:pointer"><div style="flex:1"><div class="t">🚗 '+esc(k.car||"عربية")+' · مع '+esc(k.person||"؟")+'</div><div class="d">'+(k.share>k.amount+0.5?'حصتك '+fmt(k.share)+' · دفعت '+fmt(k.amount)+' · <b class="bad">باقي عليك '+fmt(k.share-k.amount)+'</b>':'دخلت بـ '+fmt(k.amount))+(k.full?' · 💼 كلها من '+esc(k.invs[0].name||"مستثمر"):k.invAmt>0.5?' · منها مستثمر '+fmt(k.invAmt):'')+(k.exp>0.5?' · مصاريف دفعتها '+fmt(k.exp):'')+(k.prof>0.5?' · الربح المتفق '+fmt(k.prof)+(k.closed?'':' ('+pctB(stakePct(k))+')'):'')+' · '+fdate(k.date)+(!k.closed&&k.ret>0.5?' · رجعلك '+fmt(k.ret):'')+'</div></div>'+
     (k.closed?'<span class="num '+(k.result>=0?"good":"bad")+'" style="font-weight:700">'+(k.result>=0?"+":"")+fmt(k.result)+'</span> '+pctB(stakePct(k)):'<span class="num warn" style="font-weight:700">'+fmt(Math.max(0,k.left))+'</span>')+'</div>';
 }
 function openStake(id){modal={type:"stake",id:id};renderStake();$("#sheet").scrollTop=0}
@@ -1089,11 +1115,11 @@ function renderStake(){
     (k.share>k.amount+0.5||k.later>0.5?'<div class="kv"><span>إجمالي حصتك في العربية</span><b>'+m(k.share)+'</b></div><div class="kv"><span>دفعت لحد دلوقتي</span><b>'+m(k.amount)+'</b></div>'+(k.unpaid>0.5?'<div class="kv"><span>باقي عليك</span><b class="bad">'+m(k.unpaid)+'</b></div>':(!k.closed?'<div class="kv"><span>الحصة</span><b class="good">اتدفعت كلها ✔</b></div>':'')):'<div class="kv"><span>دخلت بـ</span><b>'+m(k.amount)+'</b></div>')+
     '<div class="kv"><span>'+(k.later>0.5?"أول دفعة خرجت من":"خرجت من")+'</span><b>'+srcLabel({src:k.src0,insta:k.insta0,amount:k.first})+(k.later>0.5?' · '+fmt(k.first):'')+' · '+fdate(k.date)+'</b></div>'+
     (k.exp>0.5?'<div class="kv"><span>مصاريف دفعتها انت</span><b>'+m(k.exp)+'</b></div><div class="kv"><span>إجمالي اللي طلع منك</span><b>'+m(k.paidIn)+'</b></div>':'')+
-    (k.invAmt>0.5?'<div class="kv"><span>منها من فلوسك</span><b>'+m(k.amount-k.invAmt)+'</b></div>'+k.invs.map(function(v){return '<div class="kv"><span>💼 من فلوس '+esc(v.name||"مستثمر")+' <span class="sub">(نصيبه '+pct(v.share)+(v.mode==="pct"?" متفق":" حسب فلوسه")+')</span></span><b>'+m(v.amount)+'</b></div>'}).join(""):'')+
+    (k.invAmt>0.5?(k.full?'':'<div class="kv"><span>منها من فلوسك</span><b>'+m(k.amount-k.invAmt)+'</b></div>')+k.invs.map(function(v){return '<div class="kv"><span>💼 '+(k.full?'الفلوس كلها من ':'من فلوس ')+esc(v.name||"مستثمر")+' <span class="sub">(نصيبه '+pct(v.share)+(v.mode==="pct"?" متفق":" حسب فلوسه")+')</span></span><b>'+m(v.amount)+'</b></div>'}).join(""):'')+
     '<div class="kv"><span>الربح المتفق عليه</span><b>'+m(k.prof)+(k.paidIn>0?' <span class="sub">('+pctB(k.prof/k.paidIn)+')</span>':'')+'</b></div>'+
     '<div class="kv"><span>المفروض يرجعلك</span><b>'+m(k.expect)+'</b></div>'+
     '<div class="kv"><span>رجعلك</span><b class="good">'+m(k.ret)+'</b></div>'+
-    (k.closed?'<div class="kv"><span>'+(k.result>=0?"ربحك":"خسارتك")+'</span><b class="'+(k.result>=0?"good":"bad")+'">'+m(Math.abs(k.result))+'</b></div><div class="kv"><span>نسبة '+(k.result>=0?"الربح":"الخسارة")+' <span class="sub">(من '+fmt(k.invAmt>0.5?k.myIn:k.paidIn)+' طلعوا منك)</span></span>'+pctB(stakePct(k))+'</div><div class="kv"><span>الحالة</span><b class="good">اتقفلت ✔ '+fdate(k.closeDate)+'</b></div>'
+    (k.closed?'<div class="kv"><span>'+(k.result>=0?"ربحك":"خسارتك")+'</span><b class="'+(k.result>=0?"good":"bad")+'">'+m(Math.abs(k.result))+'</b></div><div class="kv"><span>نسبة '+(k.result>=0?"الربح":"الخسارة")+' <span class="sub">('+(k.full?'من فلوس العربية '+fmt(k.paidIn):'من '+fmt(k.invAmt>0.5?k.myIn:k.paidIn)+' طلعوا منك')+')</span></span>'+pctB(stakePct(k))+'</div><div class="kv"><span>الحالة</span><b class="good">اتقفلت ✔ '+fdate(k.closeDate)+'</b></div>'
       :'<div class="kv"><span>فاضل من المتفق</span><b class="warn">'+m(k.due)+'</b></div>')+
     (k.invAmt>0.5?(k.closed?'<div class="kv"><span>'+(k.totRes>=0?"ربح العربية كله":"خسارة العربية كلها")+'</span><b>'+m(Math.abs(k.totRes))+'</b></div>'+k.invs.map(function(v){return '<div class="kv"><span>💼 نصيب '+esc(v.name||"مستثمر")+' (رجع لرصيده)</span><b class="'+(v.profit>=0?"good":"bad")+'">'+(v.profit<0?"−":"")+m(Math.abs(v.profit))+'</b></div>'}).join("")
       :k.invs.map(function(v){return '<div class="kv"><span>💼 نصيب '+esc(v.name||"مستثمر")+' من الربح المتفق</span><b>'+m(v.expProf)+'</b></div>'}).join("")+'<div class="kv"><span>نصيبك انت من الربح المتفق</span><b class="good">'+m(k.myProf)+'</b></div>'):'')+
@@ -1115,7 +1141,8 @@ function renderStake(){
 }
 function skPreview(){var el=$("#skpv");if(!el)return;var k=stakesCalc().find(function(x){return x.id===val("loanId")});if(!k)return;
   var tot=k.ret+($('#sheet input[name="pcash"]')?payVal().amount:parseNum(val("amount")));
-  if(val("close")==="1"){var r=tot-k.paidIn;el.innerHTML='إجمالي اللي رجع: <b>'+m(tot)+'</b><br>'+(r>=0?'ربحك: <b class="good">'+m(r)+'</b>':'خسارتك: <b class="bad">'+m(-r)+'</b>')+(k.prof>0.5&&Math.abs(r-k.prof)>0.5?' <span class="sub">(المتفق '+fmt(k.prof)+')</span>':'')}
+  if(val("close")==="1"){var r=tot-k.paidIn;el.innerHTML='إجمالي اللي رجع: <b>'+m(tot)+'</b><br>'+(r>=0?'ربحك: <b class="good">'+m(r)+'</b>':'خسارتك: <b class="bad">'+m(-r)+'</b>')+(k.prof>0.5&&Math.abs(r-k.prof)>0.5?' <span class="sub">(المتفق '+fmt(k.prof)+')</span>':'');
+    if(k.invs.length)el.innerHTML='إجمالي اللي رجع: <b>'+m(tot)+'</b><br>'+(r>=0?'ربح':'خسارة')+' العربية كله: <b>'+m(Math.abs(r))+'</b>'+k.invs.map(function(v){return '<br>💼 '+esc(v.name||"مستثمر")+': <b class="'+(r>=0?"good":"bad")+'">'+m(Math.abs(r*v.share))+'</b>'}).join("")+'<br>انت: <b class="'+(r>=0?"good":"bad")+'">'+m(Math.abs(r-r*k.invSh))+'</b>'}
   else el.innerHTML='إجمالي اللي رجع: <b>'+m(tot)+'</b> · فاضل من المتفق <b class="warn">'+m(Math.max(0,k.expect-tot))+'</b>'}
 /* ---------- عربيات لحساب الغير (أمانة): العربية مش فلوسك، مكسبك بس هو اللي بيدخل الأرباح ---------- */
 var CS_M={diff:"فرق سعر",fixed:"عمولة ثابتة",pct:"نسبة من البيع"};
@@ -1323,7 +1350,7 @@ function renderLed(){
   var oo=L.filter(function(l){return l.dir==="out"&&l.remaining>0.5}),oi=L.filter(function(l){return l.dir==="in"&&l.remaining>0.5}),dn=L.filter(function(l){return l.remaining<=0.5});
   function box(t,a){return a.length?'<div class="sect">'+t+'</div><div class="card" style="padding:6px 16px">'+a.map(loanRow).join("")+'</div>':""}
   return '<div class="top"><h1>سلف وأمانات</h1></div>'+
-    '<div class="hero"><div class="l">ليك عند الناس</div><div class="v">'+m(T.recv)+'</div><div class="s">عليك للناس: '+m(T.owe)+(T.stakeOut>0.5?'<br>فلوسك في عربيات مع ناس: '+m(T.stakeOut):'')+'</div></div>'+
+    '<div class="hero"><div class="l">ليك عند الناس</div><div class="v">'+m(T.recv)+'</div><div class="s">عليك للناس: '+m(T.owe)+(T.stakeOut>0.5?'<br>فلوس شغالة في عربيات مع ناس: '+m(T.stakeOut):'')+'</div></div>'+
     '<div class="actions"><button class="abtn" data-act="form" data-kind="loan" data-sub="out"><span class="ic">➖</span>إدّيت فلوس لحد</button><button class="abtn" data-act="form" data-kind="loan" data-sub="in"><span class="ic">➕</span>استلمت فلوس من حد</button></div>'+
     ((L.length||T.sOwe>0.5||S.ledger.some(function(x){return x.kind==="stake"}))?"":'<div class="empty">لسه مفيش سلف.<br>مثال: حد سحب ١٠٠ ألف من الخزنة وهيرجعها، سجّلها هنا والفلوس هتتخصم من الخزنة وتتحسب «ليك عند الناس» لحد ما يرجّعها.</div>')+
     stakeBox()+box("ليك عندهم",oo)+box("عليك ليهم",oi)+sellerBox()+box("اتسددت",dn);
@@ -1787,7 +1814,7 @@ function openForm(kind,o){
       '<div class="sub" style="margin:0 2px 10px">هو اللي شاري العربية وهيبيعها، وانت داخل معاه بفلوس. المصاريف عليه عادةً، ولو انت دفعت مصروف سجّله بعدين من صفحة العربية. الربح مبلغ متفق عليه، والخسارة بتتقسم.</div>'+
       '<div class="two">'+fld("اسم الشخص",'<input name="person" autocomplete="off" placeholder="مثال: أحمد">')+fld("العربية",'<input name="car" autocomplete="off" placeholder="مثال: سيراتو 2020">')+'</div>'+
       fld("إجمالي حصتك في العربية <span class=\"sub\">(سيبها فاضية لو دفعت كله)</span>",minp("share","","مثال: 200,000"))+
-      payFlds("دفعت كام دلوقتي")+skInvBox([],"")+
+      payFlds("دفعت كام دلوقتي")+skInvBox([],"",false)+
       '<div class="sub" style="margin:-4px 2px 10px">لو دفعت جزء وعليك جزء: اكتب إجمالي حصتك فوق واللي دفعته بس هنا، والباقي هيتسجّل عليك لحد ما تدفعه.</div>'+
       '<div class="two">'+fld("الربح المتفق عليه",minp("prof","","0 لو لسه"))+fld("التاريخ",dinp("date"))+'</div>'+
       fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off">')+
@@ -1798,7 +1825,7 @@ function openForm(kind,o){
       '<div class="preview" style="display:block">مع '+esc(skq.person)+' · حصتك '+m(skq.share)+' · دفعت '+m(skq.amount)+'<br>باقي عليك <b class="bad">'+m(skq.unpaid)+'</b></div>'+
       payFlds("دفعت كام",null,skq.unpaid)+
       fld("التاريخ",dinp("date"))+fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off">')+
-      '<div class="sub" style="margin:4px 2px 12px">المبلغ بيطلع من الخزنة / إنستاباي ويتضاف على اللي دفعته في العربية.</div>'+
+      '<div class="sub" style="margin:4px 2px 12px">'+(skq.full?'العربية دي كلها بفلوس '+esc(skq.invs[0].name||"المستثمر")+'، فالدفعة دي هتتخصم من كاشه.':'المبلغ بيطلع من الخزنة / إنستاباي ويتضاف على اللي دفعته في العربية.')+'</div>'+
       '<button class="btn" data-act="submit">حفظ</button>';
   }else if(kind==="stakeedit"){
     var ske=stakesCalc().find(function(x){return x.id===o.loanId}),skr=S.ledger.find(function(x){return x.id===o.loanId});if(!ske||!skr){modal=prevModal;return}
@@ -1806,7 +1833,7 @@ function openForm(kind,o){
       '<div class="two">'+fld("اسم الشخص",'<input name="person" autocomplete="off" value="'+esc(ske.person)+'">')+fld("العربية",'<input name="car" autocomplete="off" value="'+esc(ske.car)+'">')+'</div>'+
       fld("إجمالي حصتك في العربية",minp("share",ske.share))+
       payFlds(ske.later>0.5?"أول دفعة دفعتها (من غير الدفعات اللي بعدها)":"دفعت كام في الأول",skr)+
-      (ske.later>0.5?'<div class="sub" style="margin:-4px 2px 10px">الدفعات اللي بعدها ('+fmt(ske.later)+') بتتعدّل من قايمة الدفعات تحت.</div>':'')+skInvBox(ske.invs,ske.id)+
+      (ske.later>0.5?'<div class="sub" style="margin:-4px 2px 10px">الدفعات اللي بعدها ('+fmt(ske.later)+') بتتعدّل من قايمة الدفعات تحت.</div>':'')+skInvBox(ske.invs,ske.id,ske.full)+
       '<div class="two">'+fld("الربح المتفق عليه",minp("prof",ske.prof||""))+fld("التاريخ",dinp("date",ske.date))+'</div>'+
       fld("ملاحظة (اختياري)",'<input name="note" autocomplete="off" value="'+esc(ske.note)+'">')+
       '<button class="btn" data-act="submit">حفظ التعديل</button>';
@@ -2061,6 +2088,7 @@ function openForm(kind,o){
   openSheet(h);
   qfill(kind);
   updatePreview();
+  if($("#skfpv"))skFullPv();
 }
 
 /* ---------- داخل / خارج (تسجيل سريع) ---------- */
@@ -2284,11 +2312,12 @@ async function submitForm(){QF=null;
       if(!skp)return toast("اكتب اسم الشخص");if(!skc)return toast("اكتب العربية");if(ska<=0)return toast("اكتب المبلغ اللي دخلت بيه");
       var skh=parseNum(val("share"));if(skh<0)return toast("الحصة غلط");if(skh>0&&skh<ska-0.5)return toast("اللي دفعته أكتر من إجمالي الحصة");
       var ski=readSkInvs(ska,"",false);if(ski.error)return toast(ski.error);
-      if(await create("ledger",{kind:"stake",invs:ski.list,share:skh>ska?skh:0,person:skp,car:skc,amount:ska,prof:Math.max(0,skpf),date:val("date")||todayStr(),src:skv.src,insta:skv.insta,note:val("note").trim(),closed:false})){closeSheet();toast("اتسجّلت ✔")}
+      if(await create("ledger",{kind:"stake",invs:ski.list,full:ski.full,share:skh>ska?skh:0,person:skp,car:skc,amount:ska,prof:Math.max(0,skpf),date:val("date")||todayStr(),src:skv.src,insta:skv.insta,note:val("note").trim(),closed:false})){closeSheet();toast("اتسجّلت ✔")}
     }else if(k==="stkpay"){
       var spid=val("loanId"),sp3=stakesCalc().find(function(x){return x.id===spid}),spv=payVal();
       if(!sp3||sp3.closed)return toast("الحساب ده مقفول أو مش موجود");if(!spv.ok)return toast("اكتب المبلغ");
       if(spv.amount>sp3.unpaid+0.5)return toast("الباقي عليك "+fmt(sp3.unpaid)+" بس");
+      if(sp3.full){var spo=calc().inv.list.find(function(x){return x.id===sp3.invs[0].iid});if(spo&&spv.amount>spo.free+0.5)return toast("الدفعة دي من فلوس "+spo.name+" وكاشه المتاح "+fmt(spo.free)+" بس")}
       if(await create("ledger",{kind:"stkpay",stakeId:spid,amount:spv.amount,date:val("date")||todayStr(),src:spv.src,insta:spv.insta,note:val("note").trim()})){closeSheet();openStake(spid);toast(sp3.unpaid-spv.amount>0.5?"اتسجّل ✔ باقي عليك "+fmt(sp3.unpaid-spv.amount):"اتسجّل ✔ الحصة اتدفعت كلها")}
     }else if(k==="stakeedit"){
       var seid=val("loanId"),se3=stakesCalc().find(function(x){return x.id===seid}),serec=S.ledger.find(function(x){return x.id===seid});if(!se3||!serec)return toast("مش موجودة");
@@ -2296,7 +2325,7 @@ async function submitForm(){QF=null;
       if(!sep)return toast("اكتب اسم الشخص");if(!sec)return toast("اكتب العربية");if(!sev.ok)return toast("اكتب المبلغ اللي دفعته");
       var sePaid=sev.amount+se3.later;if(seh>0&&seh<sePaid-0.5)return toast("اللي دفعته ("+fmt(sePaid)+") أكتر من إجمالي الحصة");
       var sei=readSkInvs(sePaid,seid,se3.closed);if(sei.error)return toast(sei.error);
-      var seup={invs:sei.list,person:sep,car:sec,amount:sev.amount,src:sev.src,insta:sev.insta,share:seh>sePaid?seh:0,prof:Math.max(0,sepf),date:val("date")||serec.date||todayStr(),note:val("note").trim()};
+      var seup={invs:sei.list,full:sei.full,person:sep,car:sec,amount:sev.amount,src:sev.src,insta:sev.insta,share:seh>sePaid?seh:0,prof:Math.max(0,sepf),date:val("date")||serec.date||todayStr(),note:val("note").trim()};
       var seb=edCheck(serec,seup);if(seb)return toast("مينفعش: "+seb);
       if(await patch("ledger/"+seid,seup)){closeSheet();openStake(seid);toast("اتعدّلت ✔")}
     }else if(k==="stkexp"){
@@ -2309,7 +2338,7 @@ async function submitForm(){QF=null;
       if(sra<0)return toast("المبلغ غلط");if(sra<=0&&!scl)return toast("اكتب المبلغ اللي رجعلك");
       var sok=true;if(sra>0)sok=!!(await create("ledger",{kind:"stkret",stakeId:skid,amount:sra,date:srd,src:srv.src,insta:srv.insta,note:""}));
       if(sok&&scl)sok=await patch("ledger/"+skid,{closed:true,closeDate:srd});
-      if(sok){closeSheet();openStake(skid);if(scl){var rr=sk2.ret+sra-sk2.paidIn;toast(rr>=0?"اتقفلت ✔ ربحك "+fmt(rr):"اتقفلت · خسارة "+fmt(-rr))}else toast("اتسجّل ✔")}
+      if(sok){closeSheet();openStake(skid);if(scl){var rr=(sk2.ret+sra-sk2.paidIn)*(1-sk2.invSh);toast(rr>=0?"اتقفلت ✔ ربحك "+fmt(rr):"اتقفلت · خسارة "+fmt(-rr))}else toast("اتسجّل ✔")}
     }else if(k==="reimb"){
       var rc2=carById(val("carId"));if(!rc2)return toast("العربية مش موجودة");
       var ra=parseNum(val("amt")),rl2=rbLeft(rc2);
@@ -3703,7 +3732,7 @@ function healthCheck(){var T=calc(),IS=T.inv;modal={type:"health"};
     (diff!==0?'<span class="bad">⚠️ في فرق في الحساب '+m(Math.abs(diff),"bad")+'</span>':'<span class="good">✔ المعادلة متطابقة</span>')+(nb||nw?'<br><span class="sub">'+(nb?nb+" مشكلة لازم تتراجع":"")+(nb&&nw?" · ":"")+(nw?nw+" ملاحظة":"")+'</span>':''))+'</div>';
   h+='<div class="sect">المعادلة</div><div class="card">'+
     tkv("💵 الكاش (خزنة + إنستاباي)",m(T.cashNow))+(T.stockCost>0.5?tkv("+ عربيات في المعرض (بالتكلفة)",m(T.stockCost)):"")+(T.consHold>0.5?tkv("+ مصاريف على عربيات لحساب الغير",m(T.consHold)):"")+(T.debts>0.5?tkv("+ باقي عند العملاء",m(T.debts)):"")+
-    (T.recv>0.5?tkv("+ سلف ليك عند الناس",m(T.recv)):"")+(T.held>0.5?tkv("+ إنستاباي في محافظ المستثمرين",m(T.held)):"")+(T.stakeOut>0.5?tkv("+ فلوسك في عربيات مع ناس",m(T.stakeOut)):"")+
+    (T.recv>0.5?tkv("+ سلف ليك عند الناس",m(T.recv)):"")+(T.held>0.5?tkv("+ إنستاباي في محافظ المستثمرين",m(T.held)):"")+(T.stakeOut>0.5?tkv("+ فلوس شغالة في عربيات مع ناس",m(T.stakeOut)):"")+
     (T.owe>0.5?tkv("− عليك للناس",m(T.owe,"bad")):"")+(T.deposits>0.5?tkv("− عرابين",m(T.deposits,"bad")):"")+(Math.abs(T.pOwed)>=0.5?tkv("− مستحق للشركاء",m(T.pOwed,"bad")):"")+(Math.abs(IS.bal)>=0.5?tkv("− فلوس المستثمرين",m(IS.bal,"bad")):"")+
     ttot("= صافي اللي بتاعك",m(net))+tkv("رأس المال + الأرباح",m(T.value))+
     '<div class="kv"><span><b>الفرق</b></span><b>'+(diff===0?'<span class="good">صفر ✔</span>':m(diff,"bad"))+'</b></div></div>';
@@ -4110,6 +4139,7 @@ document.addEventListener("click",async function(e){
   else if(a==="rmli"){t.closest(".lirow").remove()}
   else if(a==="rmi"){t.closest(".irow").remove();updatePreview()}
   else if(a==="addsi"){var sl=$("#silist");if(!sl)return;if(!calc().inv.list.length)return toast("ضيف مستثمر الأول");sl.insertAdjacentHTML("beforeend",skInvRow(null,sl.dataset.kid||""))}
+  else if(a==="skwho")skWho(t.dataset.k);
   else if(a==="rmsi"){t.closest(".sirow").remove()}
   else if(a==="ikind"){var kp={amount:val("amount"),date:val("date"),note:val("note")},ksel=val("iid");openForm("invmove",{sub:t.dataset.k,iid:modal&&modal.o?modal.o.iid:undefined,sel:ksel});Object.keys(kp).forEach(function(n){var el=$("#sheet [name='"+n+"']");if(el&&kp[n])el.value=kp[n]});updatePreview()}
   else if(a==="idbset")invDebtFill(t);
@@ -4183,6 +4213,7 @@ document.addEventListener("input",function(e){
   if(e.target.name==="amt"&&$("#rbpv"))rbPreview();
   if((e.target.name==="amount"||e.target.name==="efrom")&&$("#efw"))expFromWarn();
   if($("#skpv"))skPreview();
+  if($("#skfpv"))skFullPv();
   if($("#cspv"))consPv();
   if($("#pftot")&&(e.target.name==="pcash"||e.target.name==="pinsta"))$("#pftot").innerHTML=pfTotTxt();
   if(liveKind())updatePreview();
@@ -4190,6 +4221,8 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){
   if($("#skpv"))skPreview();
+  if(e.target.name==="skfi"){var sfo=invById(e.target.value),sfp=$("#sheet [name='skfp']");if(sfo&&sfp)sfp.value=hasPctOf(sfo)?sfo.pct:""}
+  if($("#skfpv"))skFullPv();
   if($("#cspv"))consPv();
   if(e.target.name==="efrom"&&$("#efw"))expFromWarn();
   if(modal&&modal.type==="report"){

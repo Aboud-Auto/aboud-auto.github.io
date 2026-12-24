@@ -1,5 +1,5 @@
 // ABOUD AUTO — offline support for the main app only (not /hesabat or admin)
-var CACHE = "aboud-auto-v84";
+var CACHE = "aboud-auto-v85";
 var CORE = [
   "./",
   "./index.html",
