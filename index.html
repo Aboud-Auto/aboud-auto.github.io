@@ -1073,12 +1073,15 @@ function skInvBox(list,kid,full){list=list||[];var L=calc().inv.list;if(!L.lengt
     '<div id="skpart"'+sh("part")+'><div id="silist" data-kid="'+esc(kid||"")+'">'+(full?[]:list).map(function(v){return skInvRow(v,kid)}).join("")+'</div>'+
     '<button class="btn sec small" style="margin-top:4px" data-act="addsi">+ إضافة مستثمر</button>'+
     '<div class="sub" style="margin-top:8px">اكتب فوق إجمالي اللي دفعته (فلوسك + فلوس المستثمر)، وهنا قد إيه منه من فلوس المستثمر. المبلغ بيتخصم من كاش المستثمر، ولما الحساب يتقفل فلوسه ونصيبه من الربح أو الخسارة بيرجعوا لرصيده، والباقي ليك.</div></div>'+
-    '<div id="skfull"'+sh("full")+'><div class="two">'+fld("المستثمر",'<select name="skfi">'+opts+'</select>')+fld("نصيبه من الربح %",'<input name="skfp" inputmode="decimal" autocomplete="off" placeholder="مثال: 50" value="'+esc(fp)+'">')+'</div>'+
+    '<div id="skfull"'+sh("full")+'>'+fld("المستثمر",'<select name="skfi">'+opts+'</select>')+'<div class="two">'+fld("ليه كام من الربح %",'<input name="skfp" inputmode="decimal" autocomplete="off" placeholder="مثال: 60" value="'+esc(fp)+'">')+fld("ليك كام من الربح %",'<input name="skfm" inputmode="decimal" autocomplete="off" placeholder="مثال: 40" value="'+(fp===""?"":Math.round((100-fp)*100)/100)+'">')+'</div>'+
+    '<button type="button" class="btn sec small" style="margin-bottom:10px" data-act="skall">الربح كله ليه (100%) ومش هاخد حاجة</button>'+
     '<div class="preview" id="skfpv" style="display:block"></div>'+
-    '<div class="sub" style="margin-top:8px">المبلغ اللي كتبته فوق كله هيتخصم من كاش المستثمر، وانت مش داخل بفلوس. باقي نسبة الربح ليك، والخسارة لو حصلت بتتقسم بنفس النسبة. لو مش هتشيل خسارة ولا هتاخد ربح اكتب 100.</div></div></div>'}
+    '<div class="sub" style="margin-top:8px">المبلغ اللي كتبته فوق كله هيتخصم من كاش المستثمر، وانت مش داخل بفلوس. اكتب نسبة واحد فيكم والتانية بتتحسب لوحدها. الخسارة لو حصلت بتتقسم بنفس النسبة، ولو الربح كله ليه الخسارة كمان كلها عليه.</div></div></div>'}
 function skWho(k){var h=$("#sheet [name='skwho']");if(!h)return;h.value=k;document.querySelectorAll("#skseg button").forEach(function(b){b.classList.toggle("on",b.dataset.k===k)});
   $("#skpart").style.display=k==="part"?"":"none";$("#skfull").style.display=k==="full"?"":"none";
   var sl=$("#silist");if(k==="part"&&!sl.children.length)sl.insertAdjacentHTML("beforeend",skInvRow(null,sl.dataset.kid||""));skFullPv()}
+/* نسبة المستثمر ونسبتك: كل واحدة بتكمّل التانية لـ 100 */
+function skPair(from){var a=$("#sheet [name='"+from+"']"),b=$("#sheet [name='"+(from==="skfp"?"skfm":"skfp")+"']");if(!a||!b)return;var t=a.value.trim(),v=parseNum(t);b.value=t===""?"":String(Math.round((100-v)*100)/100)}
 /* معاينة: الفلوس كلها من المستثمر */
 function skFullPv(){var el=$("#skfpv");if(!el||val("skwho")!=="full")return;var kid=$("#silist").dataset.kid,k=kid?stakesCalc().find(function(x){return x.id===kid}):null,
   o=calc().inv.list.find(function(x){return x.id===val("skfi")}),t=payVal().amount+(k?k.later:0),pr=parseNum(val("prof")),pt=val("skfp").trim(),p=parseNum(pt),av=o?skInvAvail(o,kid):0,nm=esc(o?o.name:"المستثمر");
@@ -4140,6 +4143,7 @@ document.addEventListener("click",async function(e){
   else if(a==="rmi"){t.closest(".irow").remove();updatePreview()}
   else if(a==="addsi"){var sl=$("#silist");if(!sl)return;if(!calc().inv.list.length)return toast("ضيف مستثمر الأول");sl.insertAdjacentHTML("beforeend",skInvRow(null,sl.dataset.kid||""))}
   else if(a==="skwho")skWho(t.dataset.k);
+  else if(a==="skall"){var sa9=$("#sheet [name='skfp']");if(sa9){sa9.value="100";skPair("skfp");skFullPv()}}
   else if(a==="rmsi"){t.closest(".sirow").remove()}
   else if(a==="ikind"){var kp={amount:val("amount"),date:val("date"),note:val("note")},ksel=val("iid");openForm("invmove",{sub:t.dataset.k,iid:modal&&modal.o?modal.o.iid:undefined,sel:ksel});Object.keys(kp).forEach(function(n){var el=$("#sheet [name='"+n+"']");if(el&&kp[n])el.value=kp[n]});updatePreview()}
   else if(a==="idbset")invDebtFill(t);
@@ -4213,6 +4217,7 @@ document.addEventListener("input",function(e){
   if(e.target.name==="amt"&&$("#rbpv"))rbPreview();
   if((e.target.name==="amount"||e.target.name==="efrom")&&$("#efw"))expFromWarn();
   if($("#skpv"))skPreview();
+  if(e.target.name==="skfp"||e.target.name==="skfm")skPair(e.target.name);
   if($("#skfpv"))skFullPv();
   if($("#cspv"))consPv();
   if($("#pftot")&&(e.target.name==="pcash"||e.target.name==="pinsta"))$("#pftot").innerHTML=pfTotTxt();
@@ -4221,7 +4226,7 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){
   if($("#skpv"))skPreview();
-  if(e.target.name==="skfi"){var sfo=invById(e.target.value),sfp=$("#sheet [name='skfp']");if(sfo&&sfp)sfp.value=hasPctOf(sfo)?sfo.pct:""}
+  if(e.target.name==="skfi"){var sfo=invById(e.target.value),sfp=$("#sheet [name='skfp']");if(sfo&&sfp){sfp.value=hasPctOf(sfo)?sfo.pct:"";skPair("skfp")}}
   if($("#skfpv"))skFullPv();
   if($("#cspv"))consPv();
   if(e.target.name==="efrom"&&$("#efw"))expFromWarn();
